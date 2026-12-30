@@ -236,19 +236,24 @@ async function loadAdmin() {
   if(error){body.innerHTML=`<tr><td colspan="5">${safe(error.message)}</td></tr>`;return;}
   if(!data?.length){body.innerHTML="<tr><td colspan='5'>No reports submitted yet.</td></tr>";return;}
   const rendered=await Promise.all(data.map(async r=>{
-    let photos="";
+    let photos="",resolutionPhotos="";
     for(const path of (r.image_urls||[])){
       const {data:link}=await db.storage.from("complaint-images").createSignedUrl(path,3600);
-      if(link?.signedUrl)photos+=`<a class="detail-photo" href="${safe(link.signedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-image me-1"></i>View photo</a>`;
+      if(link?.signedUrl)photos+=`<a class="detail-photo" href="${safe(link.signedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-image me-1"></i>View report photo</a>`;
+    }
+    for(const path of (r.resolution_image_urls||[])){
+      const {data:link}=await db.storage.from("complaint-images").createSignedUrl(path,3600);
+      if(link?.signedUrl)resolutionPhotos+=`<a class="detail-photo" href="${safe(link.signedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-file-circle-check me-1"></i>View resolution proof</a>`;
     }
     const detailsId="detail-"+r.id;
     return `<tr class="complaint-row"><td><strong>${safe(r.reference_code)}</strong><small class="d-block text-secondary">${safe(new Date(r.created_at).toLocaleDateString())}</small></td><td><strong>${safe(r.title)}</strong><small class="d-block text-secondary">${safe(r.category)} · ${priorityBadge(r.priority)}</small></td><td>${safe(r.location)}</td><td><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></td><td><button class="btn btn-sm btn-primary detail-toggle" type="button" data-target="${safe(detailsId)}"><i class="fa-solid fa-sliders me-1"></i>Details & update</button></td></tr>
     <tr class="detail-row" id="${safe(detailsId)}" hidden><td colspan="5"><div class="complaint-detail-panel">
       <div class="detail-heading"><div><span class="eyebrow">REPORT DETAILS</span><h3 class="h5 fw-bold mb-0">${safe(r.title)}</h3></div><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></div>
       <p class="detail-description">${safe(r.description)}</p>
-      <div class="detail-grid"><div><small>Category</small><b>${safe(r.category)}</b></div><div><small>Priority</small><b>${priorityBadge(r.priority)}</b></div><div><small>Location</small><b>${safe(r.location)}</b></div><div><small>Ward</small><b>${safe(r.ward||"Not provided")}</b></div><div><small>Landmark</small><b>${safe(r.landmark||"Not provided")}</b></div><div><small>Contact</small><b>${safe(r.contact_phone||"Not provided")}</b></div><div><small>Submitted</small><b>${safe(new Date(r.created_at).toLocaleString())}</b></div><div><small>Last updated</small><b>${safe(new Date(r.updated_at).toLocaleString())}</b></div></div>
+      <div class="detail-grid"><div><small>Category</small><b>${safe(r.category)}</b></div><div><small>Priority</small><b>${priorityBadge(r.priority)}</b></div><div><small>Location</small><b>${safe(r.location)}</b></div><div><small>Reporter email</small><b>${safe(r.reporter_email||"Not provided")}</b></div><div><small>Ward</small><b>${safe(r.ward||"Not provided")}</b></div><div><small>Landmark</small><b>${safe(r.landmark||"Not provided")}</b></div><div><small>Contact</small><b>${safe(r.contact_phone||"Not provided")}</b></div><div><small>Submitted</small><b>${safe(new Date(r.created_at).toLocaleString())}</b></div><div><small>Last updated</small><b>${safe(new Date(r.updated_at).toLocaleString())}</b></div></div>
       ${photos?`<div class="detail-photos mt-3">${photos}</div>`:""}
-      <div class="staff-update-box mt-3"><label class="form-label fw-semibold" for="note-${safe(r.id)}">Staff note / public update</label><textarea class="form-control staff-note" id="note-${safe(r.id)}" rows="3" maxlength="1000" placeholder="Write a clear update visible on the tracking page…">${safe(r.staff_note||"")}</textarea><div class="d-flex flex-column flex-sm-row gap-2 mt-3 align-items-sm-end"><div class="flex-grow-1"><label class="form-label fw-semibold" for="status-${safe(r.id)}">Complaint status</label><select class="form-select status-select" id="status-${safe(r.id)}"><option value="submitted" ${r.status==="submitted"?"selected":""}>Submitted</option><option value="in_progress" ${r.status==="in_progress"?"selected":""}>In progress</option><option value="resolved" ${r.status==="resolved"?"selected":""}>Resolved</option><option value="rejected" ${r.status==="rejected"?"selected":""}>Rejected</option></select></div><button class="btn btn-primary save-complaint" type="button" data-id="${safe(r.id)}"><i class="fa-solid fa-floppy-disk me-2"></i>Save update</button></div></div>
+      ${r.status==="resolved"?`<div class="staff-public-note mt-3"><strong>Resolution details</strong><p class="mb-2">${safe(r.resolution_note||"")}</p>${resolutionPhotos}</div>`:""}
+      <div class="staff-update-box mt-3"><label class="form-label fw-semibold" for="note-${safe(r.id)}">Staff note / public update</label><textarea class="form-control staff-note" id="note-${safe(r.id)}" rows="3" maxlength="1000" placeholder="Write a clear update visible on the tracking page…">${safe(r.staff_note||"")}</textarea>${r.status!=="resolved"?`<div class="mt-3 p-3 rounded-3" style="background:#eef5f7"><label class="form-label fw-semibold" for="resolution-note-${safe(r.id)}">Resolution details (required to mark resolved)</label><textarea class="form-control" id="resolution-note-${safe(r.id)}" rows="3" maxlength="1500" placeholder="Describe the action taken to resolve this issue…">${safe(r.resolution_note||"")}</textarea><label class="form-label fw-semibold mt-3" for="resolution-photos-${safe(r.id)}">Resolution proof photos *</label><input class="form-control" id="resolution-photos-${safe(r.id)}" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="field-hint">Upload 1–3 JPG, PNG or WebP photos, 5 MB each.</small></div>`:""}<div class="d-flex flex-column flex-sm-row gap-2 mt-3 align-items-sm-end"><div class="flex-grow-1"><label class="form-label fw-semibold" for="status-${safe(r.id)}">Complaint status</label><select class="form-select status-select" id="status-${safe(r.id)}"><option value="submitted" ${r.status==="submitted"?"selected":""}>Submitted</option><option value="in_progress" ${r.status==="in_progress"?"selected":""}>In progress</option><option value="resolved" ${r.status==="resolved"?"selected":""}>Resolved</option><option value="rejected" ${r.status==="rejected"?"selected":""}>Rejected</option></select></div><button class="btn btn-primary save-complaint" type="button" data-id="${safe(r.id)}"><i class="fa-solid fa-floppy-disk me-2"></i>Save update</button></div></div>
     </div></td></tr>`;
   }));
   body.innerHTML=rendered.join("");
@@ -261,8 +266,23 @@ async function loadAdmin() {
     if(!["submitted","in_progress","resolved","rejected"].includes(status)){notice($("adminMessage"),"Choose a valid status.","warning");return;}
     if(note&&note.length>1000){notice($("adminMessage"),"Staff note must be 1,000 characters or fewer.","warning");return;}
     btn.disabled=true;const old=btn.innerHTML;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin me-2"></i>Saving…';
-    try{const {error}=await db.from("complaints").update({status,staff_note:note}).eq("id",id);if(error)throw error;notice($("adminMessage"),"Complaint details and staff update saved.","success");await loadAdmin();}
-    catch(err){notice($("adminMessage"),err.message||"Could not save the complaint update.","danger");}
+    try{
+      if(status==="resolved"){
+        const resolutionNote=$("resolution-note-"+id)?.value.trim()||"";
+        const files=[...($("resolution-photos-"+id)?.files||[])];
+        if(resolutionNote.length<5||resolutionNote.length>1500||files.length<1||files.length>3||files.some(x=>!["image/jpeg","image/png","image/webp"].includes(x.type)||x.size>5*1024*1024))throw new Error("Add resolution details and 1–3 JPG, PNG or WebP proof photos (5 MB each).");
+        const proofPaths=await uploadImages(files);
+        const {data:{session}}=await db.auth.getSession();
+        const response=await fetch("/api/admin/resolve",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({complaintId:id,staffNote:note,resolutionNote,resolutionImageUrls:proofPaths})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(result.error||"Could not complete the resolution.");
+        notice($("adminMessage"),result.warning||"Complaint resolved. Email notifications sent to the reporter and all Admins.","success");
+      }else{
+        const {error}=await db.from("complaints").update({status,staff_note:note}).eq("id",id);if(error)throw error;
+        notice($("adminMessage"),"Complaint details and staff update saved.","success");
+      }
+      await loadAdmin();
+    }catch(err){notice($("adminMessage"),err.message||"Could not save the complaint update.","danger");}
     finally{btn.disabled=false;btn.innerHTML=old;}
   }));
 }
