@@ -1,4 +1,4 @@
-/* UrbanEase client: public Supabase key only. Never place service_role here. */
+/* GOVINTEL client: public Supabase key only. Never place service_role here. */
 const SUPABASE_URL = "https://xovjlxrlskxkvzvencwb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
 const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
@@ -22,7 +22,7 @@ function setupShell() {
   const nav = $("nav");
   if (nav) nav.innerHTML = `
   <nav class="navbar navbar-expand-lg navbar-dark"><div class="container-fluid px-3 px-xl-5">
-    <a class="navbar-brand fw-bold" href="index.html"><span class="brand-mark">U</span> UrbanEase</a>
+    <a class="navbar-brand fw-bold" href="index.html"><span class="brand-mark">G</span> GOVINTEL</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="mainNav">
       <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
@@ -31,7 +31,7 @@ function setupShell() {
       </div>
     </div></div></nav>`;
   const foot = $("footer");
-  if (foot) foot.innerHTML = `<footer><div class="container text-center"><strong>UrbanEase</strong><p class="mb-0 small">Community reporting for better neighbourhoods. In an emergency, contact local emergency services.</p></div></footer>`;
+  if (foot) foot.innerHTML = `<footer><div class="container text-center"><strong>GOVINTEL</strong><p class="mb-0 small">Community reporting for better neighbourhoods. In an emergency, contact local emergency services.</p></div></footer>`;
 }
 function initDisplayControls() {
   const root = document.documentElement;
@@ -165,7 +165,7 @@ function initAdmin() {
       if(error)throw error;
       if(!staff){
         await db.auth.signOut();
-        notice(msg,"Account created or signed in, but staff access has not been approved. Ask the UrbanEase administrator to authorize this account.", "warning");
+        notice(msg,"Account created or signed in, but staff access has not been approved. Ask the GOVINTEL administrator to authorize this account.", "warning");
         return false;
       }
       notice(msg,"Admin access verified. Reports are ready.","success");
