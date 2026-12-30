@@ -93,7 +93,64 @@ drop policy if exists "public can read tracking records" on public.complaint_tra
 drop policy if exists "staff can read tracking table" on public.complaint_tracking;
 
 create policy "public can submit complaints" on public.complaints
-for insert to anon, authenticated with check (status='submitted' and staff_note is null);
+for insert to anon, authenticated with check (
+ status='submitted' and staff_note is null and reporter_email is not null
+ and reporter_email ~* '^[A-Z0-9._%+%-]+@[A-Z0-9.-]+\\.[A-Z]{2,}
+create policy "staff can read complaints" on public.complaints
+for select to authenticated using ((select private.is_staff()));
+create policy "staff can update complaints" on public.complaints
+for update to authenticated using ((select private.is_staff())) with check ((select private.is_staff()));
+create policy "public can register volunteer" on public.volunteers
+for insert to anon, authenticated with check (true);
+create policy "staff can view volunteers" on public.volunteers
+for select to authenticated using ((select private.is_staff()));
+create policy "staff can read staff list" on public.staff_users
+for select to authenticated using (user_id=(select auth.uid()));
+create policy "staff can read tracking table" on public.complaint_tracking
+for select to authenticated using ((select private.is_staff()));
+
+grant insert on public.complaints to anon, authenticated;
+grant select, update on public.complaints to authenticated;
+grant insert on public.volunteers to anon, authenticated;
+grant select on public.volunteers to authenticated;
+grant select on public.staff_users to authenticated;
+grant select on public.complaint_tracking to authenticated;
+revoke all on public.complaint_tracking from anon;
+
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+values ('complaint-images','complaint-images',false,5242880,array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public=false,file_size_limit=5242880,
+allowed_mime_types=array['image/jpeg','image/png','image/webp'];
+drop policy if exists "public upload complaint photos" on storage.objects;
+drop policy if exists "public read complaint photos" on storage.objects;
+drop policy if exists "complaint photo uploads" on storage.objects;
+create policy "complaint photo uploads" on storage.objects
+for insert to anon, authenticated with check (bucket_id='complaint-images');
+
+-- Staff bootstrap (run after creating the staff user in Authentication):
+-- insert into public.staff_users(user_id) values ('AUTH_USER_UUID');
+
+-- Public tracking is intentionally limited to one high-entropy reference-code lookup.
+drop function if exists public.track_complaint(text);
+create function public.track_complaint(p_reference_code text)
+returns table (
+ reference_code text, category text, title text, description text, location text,
+ status text, created_at timestamptz, updated_at timestamptz, staff_note text,
+ resolution_note text, resolution_image_urls text[], resolved_at timestamptz
+)
+language sql stable security definer
+set search_path = ''
+as $
+ select c.reference_code,c.category,c.title,c.description,c.location,c.status,
+        c.created_at,c.updated_at,c.staff_note,c.resolution_note,c.resolution_image_urls,c.resolved_at
+ from public.complaints c
+ where c.reference_code=upper(trim(p_reference_code))
+ limit 1;
+$;
+revoke all on function public.track_complaint(text) from public;
+grant execute on function public.track_complaint(text) to anon, authenticated;
+
+);
 create policy "staff can read complaints" on public.complaints
 for select to authenticated using ((select private.is_staff()));
 create policy "staff can update complaints" on public.complaints
