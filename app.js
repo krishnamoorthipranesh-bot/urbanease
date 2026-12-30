@@ -111,14 +111,23 @@ function initTrack() {
     e.preventDefault();const out=$("trackResult");if(!requireDb(out))return;
     const ref=$("complaintId").value.trim().toUpperCase();
     if(!/^UE-[A-F0-9]{10}$/.test(ref)){notice(out,"Enter a valid reference number in the format UE-XXXXXXXXXX.","warning");return;}
-    const btn=form.querySelector('[type="submit"]');btn.disabled=true;btn.textContent="Checking…";
+    const btn=form.querySelector('[type="submit"]');btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin me-2"></i>Checking…';
     try{
       const {data,error}=await db.rpc("track_complaint",{p_reference_code:ref}).maybeSingle();
       if(error)throw error;
       if(!data){notice(out,"No complaint found for that reference number.","warning");return;}
-      out.innerHTML=\`<section class="track-result-card"><div class="track-result-top"><div><span class="eyebrow">LATEST UPDATE</span><h2 class="h4 fw-bold mt-1 mb-1">\${safe(data.title)}</h2><p class="text-secondary mb-0">\${safe(data.reference_code)} · \${safe(data.category)}</p></div><span class="status \${safe(data.status)}">\${safe(data.status.replace("_"," "))}</span></div><div class="status-progress"><div class="progress-step \${["submitted","in_progress","resolved"].includes(data.status)?"done":""}"><span><i class="fa-solid fa-paper-plane"></i></span><small>Submitted</small></div><div class="progress-line \${["in_progress","resolved"].includes(data.status)?"done":""}"></div><div class="progress-step \${["in_progress","resolved"].includes(data.status)?"done":""}"><span><i class="fa-solid fa-clipboard-check"></i></span><small>In review</small></div><div class="progress-line \${data.status==="resolved"?"done":""}"></div><div class="progress-step \${data.status==="resolved"?"done":""}"><span><i class="fa-solid fa-circle-check"></i></span><small>Resolved</small></div></div><div class="detail-grid track-detail-grid"><div><small>Category</small><b>\${safe(data.category)}</b></div><div><small>Location</small><b>\${safe(data.location)}</b></div><div><small>Submitted</small><b>\${safe(new Date(data.created_at).toLocaleString())}</b></div><div><small>Last updated</small><b>\${safe(new Date(data.updated_at).toLocaleString())}</b></div></div><div class="track-description"><h3 class="h6 fw-bold">Reported details</h3><p class="mb-0">\${safe(data.description)}</p></div>\${data.staff_note?\`<div class="staff-public-note"><span><i class="fa-solid fa-message me-2"></i>Staff update</span><p class="mb-0">\${safe(data.staff_note)}</p></div>\`:""}\${data.status==="rejected"?'<p class="track-caution mb-0"><i class="fa-solid fa-circle-info me-2"></i>This report was marked as rejected. Review the staff update above for the available explanation.</p>':""}</section>\`;
+      const status=data.status;
+      const submitted=["submitted","in_progress","resolved"].includes(status)?"done":"";
+      const review=["in_progress","resolved"].includes(status)?"done":"";
+      const resolved=status==="resolved"?"done":"";
+      out.innerHTML='<section class="track-result-card"><div class="track-result-top"><div><span class="eyebrow">LATEST UPDATE</span><h2 class="h4 fw-bold mt-1 mb-1">'+safe(data.title)+'</h2><p class="text-secondary mb-0">'+safe(data.reference_code)+' · '+safe(data.category)+'</p></div><span class="status '+safe(status)+'">'+safe(status.replace("_"," "))+'</span></div>'+
+      '<div class="status-progress"><div class="progress-step '+submitted+'"><span><i class="fa-solid fa-paper-plane"></i></span><small>Submitted</small></div><div class="progress-line '+review+'"></div><div class="progress-step '+review+'"><span><i class="fa-solid fa-clipboard-check"></i></span><small>In review</small></div><div class="progress-line '+resolved+'"></div><div class="progress-step '+resolved+'"><span><i class="fa-solid fa-circle-check"></i></span><small>Resolved</small></div></div>'+
+      '<div class="detail-grid track-detail-grid"><div><small>Category</small><b>'+safe(data.category)+'</b></div><div><small>Location</small><b>'+safe(data.location)+'</b></div><div><small>Submitted</small><b>'+safe(new Date(data.created_at).toLocaleString())+'</b></div><div><small>Last updated</small><b>'+safe(new Date(data.updated_at).toLocaleString())+'</b></div></div>'+
+      '<div class="track-description"><h3 class="h6 fw-bold">Reported details</h3><p class="mb-0">'+safe(data.description)+'</p></div>'+
+      (data.staff_note?'<div class="staff-public-note"><span><i class="fa-solid fa-message me-2"></i>Staff update</span><p class="mb-0">'+safe(data.staff_note)+'</p></div>':'')+
+      (status==="rejected"?'<p class="track-caution mb-0"><i class="fa-solid fa-circle-info me-2"></i>This report was marked as rejected. Review the staff update above for the available explanation.</p>':'')+'</section>';
     }catch(err){notice(out,err.message||"Unable to check the reference number.","danger");}
-    finally{btn.disabled=false;btn.textContent="Track";}
+    finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-magnifying-glass me-2"></i>Track report';}
   });
 }
 function initVolunteer() {
