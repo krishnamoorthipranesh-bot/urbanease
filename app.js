@@ -72,6 +72,20 @@ function initReport() {
   form.addEventListener("submit",async e=>{
     e.preventDefault();const msg=$("reportMessage");if(!requireDb(msg))return;
     if(!form.reportValidity())return;
+    const category=$("category").value.trim();
+    const priority=$("priority").value;
+    const title=$("title").value.trim();
+    const description=$("description").value.trim();
+    const location=$("location").value.trim();
+    const validation=[
+      [category.length>=2 && category.length<=80,"Choose a valid issue category."],
+      [["Normal","High","Urgent"].includes(priority),"Choose a valid priority."],
+      [title.length>=3 && title.length<=120,"Issue title must contain 3–120 characters."],
+      [description.length>=5 && description.length<=2000,"Description must contain at least 5 characters and no more than 2,000."],
+      [location.length>=2 && location.length<=300,"Location must contain at least 2 characters and no more than 300."]
+    ];
+    const invalid=validation.find(([ok])=>!ok);
+    if(invalid){notice(msg,invalid[1],"warning");return;}
     const files=[...$("images").files];
     if(files.length>3||files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024)){notice(msg,"Choose up to 3 JPG, PNG or WebP images, each no larger than 5 MB.","warning");return;}
     const btn=form.querySelector('[type="submit"]');btn.disabled=true;const old=btn.textContent;btn.textContent="Submitting…";
@@ -80,7 +94,7 @@ function initReport() {
       if(files.length)uploaded=await uploadImages(files);
       const randomBytes=new Uint8Array(5);crypto.getRandomValues(randomBytes);
       const referenceCode="UE-"+Array.from(randomBytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
-      const payload={reference_code:referenceCode,category:$("category").value,priority:$("priority").value,title:$("title").value.trim(),description:$("description").value.trim(),location:$("location").value.trim(),ward:$("ward").value.trim()||null,landmark:$("landmark").value.trim()||null,contact_phone:$("phone").value.trim()||null,image_urls:uploaded};
+      const payload={reference_code:referenceCode,category,priority,title,description,location,ward:$("ward").value.trim()||null,landmark:$("landmark").value.trim()||null,contact_phone:$("phone").value.trim()||null,image_urls:uploaded};
       // Avoid SELECT/RETURNING: public complaint rows are intentionally not readable through table SELECT RLS.
       const {error}=await db.from("complaints").insert(payload);
       if(error)throw error;
