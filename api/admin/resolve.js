@@ -3,7 +3,7 @@ const SUPABASE_URL=process.env.SUPABASE_URL||"https://xovjlxrlskxkvzvencwb.supab
 const SUPABASE_ANON_KEY=process.env.SUPABASE_ANON_KEY||"sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
 const SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const RESEND_KEY=process.env.RESEND_API_KEY;
-const FROM=process.env.RESEND_FROM_EMAIL;
+const RAW_FROM=process.env.RESEND_FROM_EMAIL;\nconst FROM=RAW_FROM?(RAW_FROM.includes("<")?RAW_FROM.replace(/^[^<]*</,"GOVINTEL <"):"GOVINTEL <"+RAW_FROM+">"):RAW_FROM;
 const SITE="https://urbanease-krishnamoorthipranesh-2865.vercel.app";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function sendEmail(to,subject,html){
