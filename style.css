@@ -220,3 +220,17 @@ img,svg{max-width:100%}
 @media(max-width:991.98px){.home-hero-inner{grid-template-columns:1fr 300px;gap:25px}.home-hero-visual{min-height:300px}.home-visual-orbit{width:270px;height:270px}.orbit-two{width:215px;height:215px}.home-float.float-top{right:-5px}}
 @media(max-width:767.98px){.home-hero{padding:55px 0 48px}.home-hero-inner{grid-template-columns:1fr}.home-hero h1{font-size:clamp(2.45rem,11vw,3.5rem)}.home-hero-visual{display:none}.home-actions .btn{flex:1 1 100%;font-size:.95rem}.home-section-heading{align-items:flex-start}.home-heading-mark{display:none}.home-cta-panel{align-items:flex-start;flex-direction:column}.home-cta-panel>.btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.home-service-card,.home-card-link i{transition:none}}
+
+
+/* Priority warning lights */
+.priority-preview{display:flex;align-items:center;min-height:42px}
+.priority-badge{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border:1px solid currentColor;border-radius:11px;font-size:.78rem;font-weight:800;line-height:1.2;background:#fff;white-space:nowrap}
+.priority-badge small{font-size:.62rem;font-weight:800;letter-spacing:.045em;opacity:.85}
+.priority-light{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 17%,transparent);animation:priority-pulse 1.15s ease-in-out infinite}
+.priority-normal{color:#168653;background:#effbf4;border-color:#bce8cf}
+.priority-high{color:#9a6900;background:#fff9e7;border-color:#f0d88b}
+.priority-urgent{color:#c45a0b;background:#fff3e9;border-color:#f3c39f}
+.priority-critical{color:#c62828;background:#fff0f0;border-color:#f0b8b8}
+@keyframes priority-pulse{0%,100%{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 17%,transparent),0 0 8px color-mix(in srgb,currentColor 42%,transparent)}50%{opacity:.48;box-shadow:0 0 0 5px color-mix(in srgb,currentColor 10%,transparent),0 0 15px color-mix(in srgb,currentColor 65%,transparent)}}
+@media(prefers-reduced-motion:reduce){.priority-light{animation:none}}
+@media(max-width:575.98px){.priority-badge{white-space:normal;gap:6px}.priority-badge small{font-size:.58rem}}
