@@ -134,22 +134,56 @@ function initVolunteer() {
   });
 }
 function initAdmin() {
-  const form=$("loginForm");if(!form)return;const msg=$("adminMessage");
-  form.addEventListener("submit",async e=>{
-    e.preventDefault();if(!requireDb(msg)||!form.reportValidity())return;
-    const btn=form.querySelector('[type="submit"]');btn.disabled=true;
-    try{
-      const {data,error}=await db.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});
+  const form=$("loginForm");if(!form)return;
+  const msg=$("adminMessage");
+  const googleBtn=$("googleStaffLogin");
+  let checking=false;
+  async function authorizeStaff(session) {
+    if(!session?.user)return false;
+    if(checking)return false;
+    checking=true;
+    try {
+      const {data:staff,error}=await db.from("staff_users").select("user_id").eq("user_id",session.user.id).maybeSingle();
       if(error)throw error;
-      const {data:staff,error:staffError}=await db.from("staff_users").select("user_id").eq("user_id",data.user.id).maybeSingle();
-      if(staffError)throw staffError;
-      if(!staff){await db.auth.signOut();throw new Error("This account is not enabled for staff access. Ask the project owner to authorize it.");}
-      notice(msg,"Staff sign-in successful.","success");await loadAdmin();
-    }catch(err){notice(msg,err.message||"Sign-in failed.","danger");}
-    finally{btn.disabled=false;}
+      if(!staff) {
+        await db.auth.signOut();
+        notice(msg,"Google account verified, but staff access has not been granted to this account. Contact the project owner.", "warning");
+        return false;
+      }
+      notice(msg,"Google staff sign-in successful.", "success");
+      await loadAdmin();
+      return true;
+    } catch(err) {
+      await db.auth.signOut();
+      notice(msg,err.message||"Could not verify staff access. Please try again.","danger");
+      return false;
+    } finally { checking=false; }
+  }
+  googleBtn?.addEventListener("click",async()=>{
+    if(!requireDb(msg))return;
+    googleBtn.disabled=true;
+    const old=googleBtn.innerHTML;
+    googleBtn.innerHTML='<i class="fa-solid fa-circle-notch fa-spin me-2"></i>Connecting to Google…';
+    try {
+      const redirectTo=new URL("admin.html",window.location.href).toString();
+      const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
+      if(error)throw error;
+    } catch(err) {
+      notice(msg,err.message||"Google sign-in could not start. Check that Google OAuth is enabled in Supabase.","danger");
+      googleBtn.disabled=false;googleBtn.innerHTML=old;
+    }
   });
-  $("logoutBtn")?.addEventListener("click",async()=>{if(db)await db.auth.signOut();notice(msg,"Signed out.");$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";});
-  db?.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"&&$("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";});
+  form.addEventListener("submit",e=>e.preventDefault());
+  $("logoutBtn")?.addEventListener("click",async()=>{
+    if(db)await db.auth.signOut();
+    notice(msg,"Signed out.");
+    $("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
+  });
+  db?.auth.getSession().then(({data})=>{if(data?.session)authorizeStaff(data.session);});
+  db?.auth.onAuthStateChange((event,session)=>{
+    if(event==="SIGNED_IN"&&session)authorizeStaff(session);
+    if(event==="SIGNED_OUT"&&$("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
+  });
 }
 async function loadAdmin() {
   const body=$("adminRows");if(!body||!db)return;
