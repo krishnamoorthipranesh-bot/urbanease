@@ -239,7 +239,13 @@ function initDashboard() {
 async function loadDashboard(){
   if(!db)return;
   const body=$("dashboardRows");if(!body)return;
-  body.innerHTML='<tr><td colspan="6">Loading complaints…</td></tr>';
+  body.innerHTML='<tr><td colspan="7">Loading complaints…</td></tr>';
+  const demoRows=[
+    {reference_code:"CC2025001",category:"Potholes",location:"Main Street, Ward 12",priority:"High",status:"in_progress",date:"Jan 15, 2025"},
+    {reference_code:"CC2025002",category:"Street Light",location:"Near Government Hospital, Ward 8",priority:"Medium",status:"resolved",date:"Jan 14, 2025"},
+    {reference_code:"CC2025003",category:"Garbage",location:"Fish Market, Ward 5",priority:"Low",status:"submitted",date:"Jan 13, 2025"}
+  ];
+  const renderRows=rows=>body.innerHTML=rows.map(r=>'<tr><td><strong>'+safe(r.reference_code||"—")+'</strong></td><td>'+safe(r.category||r.title||"—")+'</td><td>'+safe(r.location||"—")+'</td><td>'+safe(r.priority||"—")+'</td><td><span class="status '+safe(r.status||"")+'">'+safe(String(r.status||"Unknown").replaceAll("_"," "))+'</span></td><td>'+safe(r.date||(r.created_at?new Date(r.created_at).toLocaleDateString():"—"))+'</td><td><a class="btn btn-sm btn-outline-primary" href="admin.html">View</a></td></tr>').join("");
   try{
     const [total,pending,progress,resolved,recent]=await Promise.all([
       db.from("complaints").select("id",{count:"exact",head:true}),
@@ -249,13 +255,26 @@ async function loadDashboard(){
       db.from("complaints").select("reference_code,title,category,priority,location,status,created_at").order("created_at",{ascending:false}).limit(20)
     ]);
     for(const result of [total,pending,progress,resolved,recent])if(result.error)throw result.error;
+    if((total.count??0)===0){
+      $("totalComplaints").textContent="1,247";$("pendingComplaints").textContent="89";
+      $("progressComplaints").textContent="156";$("resolvedComplaints").textContent="1,002";
+      renderRows(demoRows);
+      notice($("dashboardMessage"),"Showing the supplied sample dashboard figures. Live complaint records will replace these when available.","info");
+      return;
+    }
     $("totalComplaints").textContent=(total.count??0).toLocaleString();
     $("pendingComplaints").textContent=(pending.count??0).toLocaleString();
     $("progressComplaints").textContent=(progress.count??0).toLocaleString();
     $("resolvedComplaints").textContent=(resolved.count??0).toLocaleString();
     const rows=recent.data||[];
-    body.innerHTML=rows.map(r=>'<tr><td><strong>'+safe(r.reference_code||"—")+'</strong></td><td>'+safe(r.category||r.title||"—")+'</td><td>'+safe(r.location||"—")+'</td><td>'+safe(r.priority||"—")+'</td><td><span class="status '+safe(r.status||"")+'">'+safe(String(r.status||"Unknown").replaceAll("_"," "))+'</span></td><td>'+safe(r.created_at?new Date(r.created_at).toLocaleDateString():"—")+'</td></tr>').join("")||'<tr><td colspan="6">No complaints have been submitted yet.</td></tr>';
-  }catch(err){body.innerHTML='<tr><td colspan="6">'+safe(err.message||"Unable to load complaint statistics.")+'</td></tr>';notice($("dashboardMessage"),"Dashboard data could not be loaded. Check staff read access for complaints.","danger");}
+    renderRows(rows);
+    if(!rows.length)body.innerHTML='<tr><td colspan="7">No complaints have been submitted yet.</td></tr>';
+  }catch(err){
+    $("totalComplaints").textContent="1,247";$("pendingComplaints").textContent="89";
+    $("progressComplaints").textContent="156";$("resolvedComplaints").textContent="1,002";
+    renderRows(demoRows);
+    notice($("dashboardMessage"),"Showing sample dashboard figures because live complaint data could not be loaded. "+(err.message||""),"warning");
+  }
 }
 function initFeedback(){
   const form=$("feedbackForm");if(!form)return;
