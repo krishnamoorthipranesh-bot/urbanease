@@ -32,3 +32,40 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .feature:hover{border-color:#c8d8ff}
 .table{--bs-table-hover-bg:#eff5ff}
 html.warm-theme{--ue-bg:#f0f5ff;--ue-surface:#fbfdff;--ue-border:#d9e5fa;--ue-ink:#172033;--ue-muted:#66738a}
+
+/* Modern motion and accessible interaction polish */
+html{scroll-behavior:smooth}
+body{background:var(--ue-bg);color:var(--ue-ink)}
+.navbar{backdrop-filter:blur(14px);position:relative;z-index:20}
+.navbar .nav-link{border-radius:999px;padding:.55rem .9rem!important;transition:background .22s ease,color .22s ease,transform .22s ease}
+.navbar .nav-link:hover,.navbar .nav-link:focus-visible{background:rgba(255,255,255,.14);transform:translateY(-1px)}
+.dropdown-menu{border:1px solid var(--ue-border);border-radius:16px;padding:.55rem;animation:ue-menu-in .18s ease-out;box-shadow:0 18px 45px rgba(23,32,51,.16)}
+.dropdown-item{border-radius:10px;padding:.65rem .8rem;transition:background .18s ease,transform .18s ease}
+.dropdown-item:hover{transform:translateX(2px)}
+.hero{position:relative;overflow:hidden}
+.hero .container{animation:ue-rise .65s cubic-bezier(.2,.7,.2,1) both}
+.feature,.form-shell,.cta{border:1px solid var(--ue-border);border-radius:20px;background:var(--ue-surface);box-shadow:var(--ue-shadow);transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.feature{height:100%;padding:1.5rem}
+.feature:hover,.form-shell:hover{transform:translateY(-3px);box-shadow:0 18px 42px rgba(23,32,51,.12)}
+.btn{border-radius:12px;font-weight:600;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(23,32,51,.13)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn-danger{background:#3157d5;border-color:#3157d5;color:#fff}
+.btn-danger:hover{background:#203b9b;border-color:#203b9b}
+.btn-google{background:#fff;border:1px solid #d8deea;color:#273449;padding:.85rem 1rem;box-shadow:0 3px 10px rgba(23,32,51,.05)}
+.btn-google:hover{background:#f7f9fd;border-color:#b8c7e5;color:#172554}
+.staff-login-card{max-width:520px;text-align:center;padding:2rem}
+.staff-login-icon{width:64px;height:64px;margin:0 auto 1rem;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,#e6f8fa,#eaf0ff);color:#3157d5;font-size:1.55rem}
+.form-control,.form-select{border-radius:11px;min-height:44px;transition:border-color .2s ease,box-shadow .2s ease}
+.form-control:focus,.form-select:focus{transform:translateY(-1px)}
+.table-responsive{border:1px solid var(--ue-border);border-radius:16px;background:#fff;box-shadow:var(--ue-shadow);padding:.5rem}
+.table{margin-bottom:0}
+.status{display:inline-flex;align-items:center;border-radius:999px;padding:.32rem .7rem;font-size:.78rem;font-weight:700;text-transform:capitalize}
+.alert{border:0;border-radius:13px;animation:ue-rise .22s ease-out}
+html.warm-theme body{background:#eef3fc}
+html.large-text{font-size:112.5%}
+html.tv-mode{font-size:125%}
+html.tv-mode .container{max-width:1500px}
+@keyframes ue-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ue-menu-in{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
