@@ -148,35 +148,76 @@ function initVolunteer() {
   });
 }
 function initAdmin() {
-  const googleBtn=$("googleStaffLogin");
-  if(!googleBtn)return;
+  const form=$("staffAuthForm");
+  if(!form)return;
   const msg=$("adminMessage");
-  let checking=false;
+  const emailInput=$("staffEmail");
+  const passwordInput=$("staffPassword");
+  const loginBtn=$("staffLoginBtn");
+  const signupBtn=$("staffSignupBtn");
   async function authorizeStaff(session) {
-    if(!session?.user||checking)return false;
-    checking=true;
+    if(!session?.user)return false;
     try {
       const {data:staff,error}=await db.from("staff_users").select("user_id").eq("user_id",session.user.id).maybeSingle();
       if(error)throw error;
-      if(!staff){await db.auth.signOut();notice(msg,"This Google account has not been approved for staff access.","warning");return false;}
+      if(!staff){
+        await db.auth.signOut();
+        notice(msg,"Account created or signed in, but staff access has not been approved. Ask the UrbanEase administrator to authorize this account.", "warning");
+        return false;
+      }
       notice(msg,"Staff access verified. Reports are ready.","success");
-      await loadAdmin();return true;
+      await loadAdmin();
+      return true;
     } catch(err) {
       await db.auth.signOut();
-      notice(msg,err.message||"Could not verify staff access.","danger");return false;
-    } finally {checking=false;}
+      notice(msg,err.message||"Could not verify staff access.","danger");
+      return false;
+    }
   }
-  googleBtn.addEventListener("click",async()=>{
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
     if(!requireDb(msg))return;
-    googleBtn.disabled=true;const old=googleBtn.innerHTML;
-    googleBtn.innerHTML='<i class="fa-solid fa-circle-notch fa-spin me-2"></i>Connecting…';
-    try {
-      const redirectTo=new URL("admin.html",window.location.href).toString();
-      const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
+    const email=emailInput.value.trim().toLowerCase();
+    const password=passwordInput.value;
+    if(!form.reportValidity()||!email||password.length<6)return;
+    loginBtn.disabled=true;
+    const old=loginBtn.textContent;
+    loginBtn.textContent="Signing in…";
+    try{
+      const {data,error}=await db.auth.signInWithPassword({email,password});
       if(error)throw error;
-    } catch(err) {
-      notice(msg,err.message||"Google sign-in could not start. Check the Supabase Google provider settings.","danger");
-      googleBtn.disabled=false;googleBtn.innerHTML=old;
+      await authorizeStaff(data.session);
+    }catch(err){
+      notice(msg,err.message||"Email/password sign-in failed.","danger");
+    }finally{
+      loginBtn.disabled=false;
+      loginBtn.textContent=old;
+    }
+  });
+  signupBtn?.addEventListener("click",async()=>{
+    if(!requireDb(msg))return;
+    const email=emailInput.value.trim().toLowerCase();
+    const password=passwordInput.value;
+    if(!emailInput.reportValidity()||password.length<6){
+      notice(msg,"Enter a valid email and a password with at least 6 characters.","warning");
+      return;
+    }
+    signupBtn.disabled=true;
+    const old=signupBtn.textContent;
+    signupBtn.textContent="Creating account…";
+    try{
+      const {data,error}=await db.auth.signUp({email,password});
+      if(error)throw error;
+      if(data.session){
+        await authorizeStaff(data.session);
+      }else{
+        notice(msg,"Account registration started. Check your email if confirmation is enabled, then sign in. Staff access must be approved separately.","success");
+      }
+    }catch(err){
+      notice(msg,err.message||"Could not create the account.","danger");
+    }finally{
+      signupBtn.disabled=false;
+      signupBtn.textContent=old;
     }
   });
   $("logoutBtn")?.addEventListener("click",async()=>{
