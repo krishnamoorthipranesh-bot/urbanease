@@ -152,3 +152,39 @@ img,svg{max-width:100%}
 .admin-live-label{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:#e7f8f0;color:#137a50;font-size:.78rem;font-weight:800;white-space:nowrap}
 .admin-live-label i{font-size:.55rem}
 .staff-banner{background:radial-gradient(circle at 85% 20%,rgba(53,201,208,.25),transparent 25%),linear-gradient(120deg,#14234f,#3157d5 68%,#2e91b6)}
+
+
+/* Public awareness page */
+.awareness-banner{background:radial-gradient(circle at 80% 20%,rgba(53,201,208,.24),transparent 24%),linear-gradient(120deg,#172554,#3157d5 72%,#387dba)}
+.awareness-banner>div:first-child{position:relative;z-index:1;max-width:780px}
+.awareness-kicker{font-size:.78rem;font-weight:800;letter-spacing:.13em;color:#a9f5f1}
+.awareness-banner p{max-width:690px;color:#e6edff;font-size:1.05rem}
+.awareness-hero-icon{position:relative;z-index:1;flex:0 0 130px;width:130px;height:130px;border-radius:36px;display:grid;place-items:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-size:4rem;color:#b8fbf5}
+.awareness-section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.awareness-section-head h2{font-size:clamp(1.45rem,3vw,2rem);font-weight:800;margin:.25rem 0}
+.awareness-section-head p{color:var(--ue-muted);margin:0}
+.awareness-section-head>i{font-size:2.1rem;color:#3157d5;background:#e9efff;border-radius:18px;padding:17px}
+.awareness-label{font-size:.72rem;font-weight:800;letter-spacing:.12em;color:#168c91}
+.awareness-card{display:flex;gap:16px;padding:22px;border:1px solid var(--ue-border);border-radius:18px;background:#fff;box-shadow:var(--ue-shadow);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.awareness-card:hover,.tip-card:hover{transform:translateY(-3px);border-color:#b9cafa;box-shadow:0 18px 38px rgba(23,32,51,.12)}
+.awareness-card-icon{flex:0 0 48px;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:1.25rem}
+.awareness-card-icon.blue{background:#eaf0ff;color:#3157d5}.awareness-card-icon.teal{background:#e5f8f7;color:#138b89}.awareness-card-icon.aqua{background:#e5f8fa;color:#07869a}.awareness-card-icon.violet{background:#f0ebff;color:#7052bb}
+.awareness-card h3{font-size:1.08rem;font-weight:800;margin:.1rem 0 .55rem}.awareness-card p{color:#5d6b82;line-height:1.65;margin-bottom:.85rem}
+.awareness-tag{display:inline-block;padding:.32rem .65rem;border-radius:999px;background:#eef3ff;color:#3157b5;font-size:.73rem;font-weight:700}
+.awareness-disclaimer{font-size:.86rem;color:#66738a;margin:17px 2px 0;padding:13px 15px;background:#f0f4fb;border-radius:12px}
+.helpline-group{padding:22px;border:1px solid var(--ue-border);border-radius:18px;background:#fff;box-shadow:var(--ue-shadow)}
+.helpline-group h3{font-size:1.08rem;font-weight:800;margin-bottom:12px;color:#1b2d55}
+.helpline-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 2px;border-top:1px solid #edf0f6;text-decoration:none;color:var(--ue-ink);transition:padding .18s ease,color .18s ease}
+.helpline-row:hover{padding-left:7px;color:#3157d5}
+.helpline-row span{display:grid;gap:2px}.helpline-row b{font-size:.94rem}.helpline-row small{font-size:.78rem;color:#748096}
+.helpline-row strong{white-space:nowrap;color:#3157d5;font-size:1.04rem}.helpline-row strong i{font-size:.8rem;margin-left:5px}
+.helpline-note{margin-top:15px;padding:14px 17px;border-radius:13px;background:#fff6e8;color:#74501a;font-size:.88rem;border:1px solid #f3dfbd}
+.tip-card{height:100%;padding:20px;border:1px solid var(--ue-border);border-radius:17px;background:#fff;box-shadow:var(--ue-shadow);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.tip-card>i{font-size:1.45rem;color:#168c91;background:#e7f8f5;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;margin-bottom:14px}
+.tip-card h3{font-size:1rem;font-weight:800}.tip-card p{font-size:.88rem;color:#657188;line-height:1.55;margin:0}
+.awareness-bottom{display:flex;align-items:flex-start;gap:16px;margin-top:18px;padding:20px;border:1px solid #dce8f4;border-radius:17px;background:linear-gradient(110deg,#f1f6ff,#f0fbfa)}
+.bottom-icon{flex:0 0 46px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#dfeaff;color:#3157d5;font-size:1.25rem}
+.awareness-bottom h3{font-size:1rem;font-weight:800;margin:2px 0 6px}.awareness-bottom p{color:#5e6b80;font-size:.88rem;line-height:1.6}
+.awareness-cta{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:24px;border-radius:20px;background:#e9f0ff;border:1px solid #d7e3ff;margin-top:28px}
+.awareness-cta h2{font-size:1.25rem;font-weight:800;margin-bottom:5px}.awareness-cta p{color:#5f6c83;font-size:.9rem}
+@media(max-width:767px){.awareness-banner{align-items:flex-start}.awareness-hero-icon{display:none}.awareness-card{padding:17px}.awareness-cta{align-items:flex-start;flex-direction:column}.helpline-row{align-items:flex-start}.helpline-row strong{font-size:.95rem}}
