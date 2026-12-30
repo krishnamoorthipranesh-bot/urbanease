@@ -17,19 +17,10 @@ function setupShell() {
       <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
         <a class="nav-link" href="index.html">Home</a><a class="nav-link" href="report.html">Report Issue</a>
         <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="awareness.html">Awareness</a><a class="nav-link" href="admin.html">Staff</a>
-        <div class="dropdown nav-overflow"><button class="btn btn-outline-light overflow-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More display options" title="More options"><i class="fa-solid fa-ellipsis"></i></button>
-          <ul class="dropdown-menu dropdown-menu-end shadow"><li><h6 class="dropdown-header">Display options</h6></li>
-            <li><button class="dropdown-item" type="button" id="tvModeToggle"><i class="fa-solid fa-tv me-2"></i>TV display mode</button></li>
-            <li><button class="dropdown-item" type="button" id="themeToggle"><i class="fa-solid fa-palette me-2"></i>Soft contrast theme</button></li>
-            <li><button class="dropdown-item" type="button" id="fontToggle"><i class="fa-solid fa-text-height me-2"></i>Large text</button></li>
-            <li><hr class="dropdown-divider"></li><li><button class="dropdown-item" type="button" id="resetDisplay"><i class="fa-solid fa-rotate-left me-2"></i>Reset display</button></li>
-          </ul>
-        </div>
       </div>
     </div></div></nav>`;
   const foot = $("footer");
   if (foot) foot.innerHTML = `<footer><div class="container text-center"><strong>UrbanEase</strong><p class="mb-0 small">Community reporting for better neighbourhoods. In an emergency, contact local emergency services.</p></div></footer>`;
-  initDisplayControls();
 }
 function initDisplayControls() {
   const root = document.documentElement;
