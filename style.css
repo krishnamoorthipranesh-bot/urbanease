@@ -10,3 +10,54 @@ footer{background:#29252a;color:#f7e9d0;padding:25px 0;margin-top:35px}a{text-de
 html.tv-mode{font-size:20px}html.tv-mode body{font-size:1.12rem}html.tv-mode .container{max-width:94vw}html.tv-mode .navbar{min-height:92px}html.tv-mode .navbar-brand{font-size:1.7rem}html.tv-mode .nav-link{font-size:1.18rem}html.tv-mode .hero{padding:110px 0 125px}html.tv-mode .hero h1{font-size:clamp(3.2rem,5vw,5.8rem)}html.tv-mode .hero .lead{font-size:1.5rem;max-width:900px}html.tv-mode .feature,html.tv-mode .cta,html.tv-mode .form-shell{padding:42px;border-radius:22px}html.tv-mode .feature h3{font-size:1.55rem}html.tv-mode .feature p{font-size:1.15rem}html.tv-mode .btn,html.tv-mode .form-control,html.tv-mode .form-select{font-size:1.15rem;padding:.8rem 1rem}html.tv-mode footer{font-size:1.05rem;padding:35px}
 html.large-text{font-size:19px}html.warm-theme{--ue-bg:#fff9e9;--ue-surface:#fffdf7;--ue-border:#f0dfb4;--ue-ink:#29231c;--ue-muted:#675d50}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Subtle visual polish — preserves the existing UrbanEase layout, palette and components. */
+:root{--ue-shadow:0 10px 28px rgba(31,35,40,.075)}
+body{letter-spacing:.005em;-webkit-font-smoothing:antialiased}
+.navbar{box-shadow:0 5px 18px rgba(35,12,16,.14)}
+.navbar-brand{font-weight:750}
+.brand-mark{box-shadow:0 3px 10px rgba(0,0,0,.14);transition:transform .22s ease,box-shadow .22s ease}
+.navbar-brand:hover .brand-mark{transform:translateY(-1px);box-shadow:0 5px 14px rgba(0,0,0,.2)}
+.navbar .nav-link{transition:background-color .2s ease,transform .2s ease}
+.navbar .nav-link:hover{transform:translateY(-1px)}
+.dropdown-menu{box-shadow:0 16px 38px rgba(25,25,30,.16);backdrop-filter:blur(12px)}
+.dropdown-item{transition:background-color .18s ease,transform .18s ease}
+.dropdown-item:hover{transform:translateX(2px)}
+.hero{position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.055) 52%,transparent 70%);opacity:.8}
+.hero>.container{position:relative;z-index:1}
+.hero h1{letter-spacing:-.035em;text-wrap:balance}
+.hero .lead{line-height:1.7}
+.eyebrow{letter-spacing:1.7px}
+.feature,.cta,.form-shell{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.feature{box-shadow:0 8px 24px rgba(31,35,40,.055)}
+.feature:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(31,35,40,.105);border-color:#e9c5a0}
+.feature i{transition:transform .22s ease}
+.feature:hover i{transform:translateY(-2px) scale(1.04)}
+.cta:hover,.form-shell:hover{box-shadow:0 16px 36px rgba(31,35,40,.09)}
+.btn{font-weight:650;border-radius:10px;transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(35,25,20,.12)}
+.btn:active{transform:translateY(0)}
+.form-control,.form-select{border-radius:10px;border-color:#dfe2e7;min-height:44px;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+textarea.form-control{min-height:unset}
+.form-control::placeholder{color:#969da7}
+.form-label{font-weight:650;color:#353941}
+.form-shell h1,.form-shell h2{letter-spacing:-.025em}
+.status{letter-spacing:.01em}
+.table{--bs-table-hover-bg:#fff8e8}
+.table thead th{font-size:.78rem;letter-spacing:.055em;text-transform:uppercase;color:#737985;border-bottom-width:1px}
+.table td,.table th{padding:.85rem .75rem}
+footer{border-top:3px solid var(--ue-yellow)}
+a,button{ -webkit-tap-highlight-color:transparent }
+@media(max-width:575px){
+ .hero{padding:42px 0}
+ .hero h1{font-size:clamp(2rem,8vw,2.8rem)}
+ .feature{padding:25px}
+ .cta,.form-shell{border-radius:15px}
+ .btn{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .feature,.cta,.form-shell,.btn,.navbar .nav-link,.brand-mark,.feature i{transition:none!important}
+ .feature:hover,.btn:hover,.navbar .nav-link:hover{transform:none}
+}
