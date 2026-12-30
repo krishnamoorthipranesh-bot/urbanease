@@ -339,3 +339,37 @@ body.home-page .home-cta-panel{
 @media(prefers-reduced-motion:reduce){
   body.home-page::before{background-attachment:scroll}
 }
+
+
+/* GOVINTEL: one continuous community-service background on the full home page */
+html{min-height:100%;background:#edf3fc}
+body.home-page{
+  position:relative;
+  isolation:isolate;
+  min-height:100vh;
+  background:transparent!important;
+}
+body.home-page::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(9,24,39,.48),rgba(9,24,39,.34) 48%,rgba(9,24,39,.46)),
+    url("https://images.pexels.com/photos/39038091/pexels-photo-39038091/free-photo-of-community-volunteers-cleaning-park-area.jpeg?auto=compress&dpr=1&h=1600&w=2400") center center/cover no-repeat;
+}
+body.home-page .home-hero{
+  background:transparent!important;
+}
+body.home-page main,
+body.home-page .home-section{
+  background:transparent;
+}
+@media(max-width:767.98px){
+  body.home-page::before{
+    background:
+      linear-gradient(180deg,rgba(9,24,39,.52),rgba(9,24,39,.38) 48%,rgba(9,24,39,.5)),
+      url("https://images.pexels.com/photos/39038091/pexels-photo-39038091/free-photo-of-community-volunteers-cleaning-park-area.jpeg?auto=compress&dpr=1&h=1600&w=2400") center center/cover no-repeat;
+  }
+}
