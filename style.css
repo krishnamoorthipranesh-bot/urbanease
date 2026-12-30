@@ -147,3 +147,8 @@ textarea.form-control{min-height:112px;resize:vertical}
 img,svg{max-width:100%}
 @media(max-width:991.98px){.navbar-collapse{width:100%;padding:12px 0}.navbar-nav{align-items:stretch!important}.nav-overflow{margin:8px 0 0}.nav-overflow .dropdown-menu{position:absolute}.info-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.info-card:last-child{grid-column:1/-1}}
 @media(max-width:575.98px){.page-banner{padding:23px 20px;border-radius:18px}.banner-icon{width:54px;height:54px;flex-basis:54px;border-radius:17px;font-size:1.35rem}.page-banner h1{font-size:1.7rem}.info-rail{grid-template-columns:1fr}.info-card:last-child{grid-column:auto}.form-shell{border-radius:17px}.track-result-top{display:block}.track-result-top>.status{display:inline-flex;margin-top:12px}.status-progress{gap:3px;padding:12px 5px}.progress-step{min-width:53px}.progress-step small{font-size:.66rem}.progress-step span{width:33px;height:33px}.detail-grid{grid-template-columns:1fr}.detail-heading{align-items:flex-start;flex-direction:column}.table{min-width:620px}}
+
+.admin-list-shell{padding:clamp(15px,2.5vw,26px)}
+.admin-live-label{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:#e7f8f0;color:#137a50;font-size:.78rem;font-weight:800;white-space:nowrap}
+.admin-live-label i{font-size:.55rem}
+.staff-banner{background:radial-gradient(circle at 85% 20%,rgba(53,201,208,.25),transparent 25%),linear-gradient(120deg,#14234f,#3157d5 68%,#2e91b6)}
