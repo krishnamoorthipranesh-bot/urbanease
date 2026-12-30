@@ -4,6 +4,17 @@ const SUPABASE_ANON_KEY = "sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
 const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
 const $ = id => document.getElementById(id);
 const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => { switch (ch) { case "&": return "&amp;"; case "<": return "&lt;"; case ">": return "&gt;"; case '"': return "&quot;"; default: return "&#39;"; } });
+const PRIORITY_LEVELS = {
+  Normal: {key:"normal", warning:"LOW"},
+  High: {key:"high", warning:"ELEVATED"},
+  Urgent: {key:"urgent", warning:"HIGH"},
+  Critical: {key:"critical", warning:"CRITICAL"}
+};
+function priorityBadge(value) {
+  const level=PRIORITY_LEVELS[value]||PRIORITY_LEVELS.Normal;
+  const label=PRIORITY_LEVELS[value]?value:"Normal";
+  return '<span class="priority-badge priority-'+level.key+'" role="status" aria-label="'+safe(label)+' priority, '+level.warning+' warning level"><span class="priority-light" aria-hidden="true"></span><strong>'+safe(label)+'</strong><small>WARNING · '+level.warning+'</small></span>';
+}
 function notice(el, message, kind="info") { if (el) el.innerHTML = `<div class="alert alert-${kind} mb-0" role="alert">${safe(message)}</div>`; }
 function requireDb(el) { if (!db) { notice(el,"Database connection is unavailable. Please try again later.","danger"); return false; } return true; }
 
@@ -53,6 +64,9 @@ async function uploadImages(files) {
 }
 function initReport() {
   const form=$("reportForm"); if(!form)return;
+  const priority=$("priority"), priorityPreview=$("priorityPreview");
+  const updatePriorityPreview=()=>{if(priorityPreview)priorityPreview.innerHTML=priorityBadge(priority?.value||"Normal");};
+  priority?.addEventListener("change",updatePriorityPreview);updatePriorityPreview();
   $("gpsBtn")?.addEventListener("click",()=>{
     const hint=$("gpsHint");
     if(!navigator.geolocation){notice(hint,"GPS is not supported by this browser.","warning");return;}
@@ -70,7 +84,7 @@ function initReport() {
     const location=$("location").value.trim();
     const validation=[
       [category.length>=2 && category.length<=80,"Choose a valid issue category."],
-      [["Normal","High","Urgent"].includes(priority),"Choose a valid priority."],
+      [["Normal","High","Urgent","Critical"].includes(priority),"Choose a valid priority."],
       [title.length>=3 && title.length<=120,"Issue title must contain 3–120 characters."],
       [description.length>=5 && description.length<=2000,"Description must contain at least 5 characters and no more than 2,000."],
       [location.length>=2 && location.length<=300,"Location must contain at least 2 characters and no more than 300."]
@@ -190,11 +204,11 @@ async function loadAdmin() {
       if(link?.signedUrl)photos+=`<a class="detail-photo" href="${safe(link.signedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-image me-1"></i>View photo</a>`;
     }
     const detailsId="detail-"+r.id;
-    return `<tr class="complaint-row"><td><strong>${safe(r.reference_code)}</strong><small class="d-block text-secondary">${safe(new Date(r.created_at).toLocaleDateString())}</small></td><td><strong>${safe(r.title)}</strong><small class="d-block text-secondary">${safe(r.category)} · ${safe(r.priority)}</small></td><td>${safe(r.location)}</td><td><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></td><td><button class="btn btn-sm btn-primary detail-toggle" type="button" data-target="${safe(detailsId)}"><i class="fa-solid fa-sliders me-1"></i>Details & update</button></td></tr>
+    return `<tr class="complaint-row"><td><strong>${safe(r.reference_code)}</strong><small class="d-block text-secondary">${safe(new Date(r.created_at).toLocaleDateString())}</small></td><td><strong>${safe(r.title)}</strong><small class="d-block text-secondary">${safe(r.category)} · ${priorityBadge(r.priority)}</small></td><td>${safe(r.location)}</td><td><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></td><td><button class="btn btn-sm btn-primary detail-toggle" type="button" data-target="${safe(detailsId)}"><i class="fa-solid fa-sliders me-1"></i>Details & update</button></td></tr>
     <tr class="detail-row" id="${safe(detailsId)}" hidden><td colspan="5"><div class="complaint-detail-panel">
       <div class="detail-heading"><div><span class="eyebrow">REPORT DETAILS</span><h3 class="h5 fw-bold mb-0">${safe(r.title)}</h3></div><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></div>
       <p class="detail-description">${safe(r.description)}</p>
-      <div class="detail-grid"><div><small>Category</small><b>${safe(r.category)}</b></div><div><small>Priority</small><b>${safe(r.priority)}</b></div><div><small>Location</small><b>${safe(r.location)}</b></div><div><small>Ward</small><b>${safe(r.ward||"Not provided")}</b></div><div><small>Landmark</small><b>${safe(r.landmark||"Not provided")}</b></div><div><small>Contact</small><b>${safe(r.contact_phone||"Not provided")}</b></div><div><small>Submitted</small><b>${safe(new Date(r.created_at).toLocaleString())}</b></div><div><small>Last updated</small><b>${safe(new Date(r.updated_at).toLocaleString())}</b></div></div>
+      <div class="detail-grid"><div><small>Category</small><b>${safe(r.category)}</b></div><div><small>Priority</small><b>${priorityBadge(r.priority)}</b></div><div><small>Location</small><b>${safe(r.location)}</b></div><div><small>Ward</small><b>${safe(r.ward||"Not provided")}</b></div><div><small>Landmark</small><b>${safe(r.landmark||"Not provided")}</b></div><div><small>Contact</small><b>${safe(r.contact_phone||"Not provided")}</b></div><div><small>Submitted</small><b>${safe(new Date(r.created_at).toLocaleString())}</b></div><div><small>Last updated</small><b>${safe(new Date(r.updated_at).toLocaleString())}</b></div></div>
       ${photos?`<div class="detail-photos mt-3">${photos}</div>`:""}
       <div class="staff-update-box mt-3"><label class="form-label fw-semibold" for="note-${safe(r.id)}">Staff note / public update</label><textarea class="form-control staff-note" id="note-${safe(r.id)}" rows="3" maxlength="1000" placeholder="Write a clear update visible on the tracking page…">${safe(r.staff_note||"")}</textarea><div class="d-flex flex-column flex-sm-row gap-2 mt-3 align-items-sm-end"><div class="flex-grow-1"><label class="form-label fw-semibold" for="status-${safe(r.id)}">Complaint status</label><select class="form-select status-select" id="status-${safe(r.id)}"><option value="submitted" ${r.status==="submitted"?"selected":""}>Submitted</option><option value="in_progress" ${r.status==="in_progress"?"selected":""}>In progress</option><option value="resolved" ${r.status==="resolved"?"selected":""}>Resolved</option><option value="rejected" ${r.status==="rejected"?"selected":""}>Rejected</option></select></div><button class="btn btn-primary save-complaint" type="button" data-id="${safe(r.id)}"><i class="fa-solid fa-floppy-disk me-2"></i>Save update</button></div></div>
     </div></td></tr>`;
@@ -230,7 +244,7 @@ async function loadDashboard(){
     {id:"CC2025002",type:"Street Light",location:"Near Government Hospital, Ward 8",priority:"Medium",status:"Resolved",date:"Jan 14, 2025"},
     {id:"CC2025003",type:"Garbage",location:"Fish Market, Ward 5",priority:"Low",status:"—",date:"—"}
   ];
-  body.innerHTML=rows.map(r=>'<tr><td><strong>'+safe(r.id)+'</strong></td><td>'+safe(r.type)+'</td><td>'+safe(r.location)+'</td><td>'+safe(r.priority)+'</td><td>'+safe(r.status)+'</td><td>'+safe(r.date)+'</td><td></td></tr>').join("");
+  body.innerHTML=rows.map(r=>'<tr><td><strong>'+safe(r.id)+'</strong></td><td>'+safe(r.type)+'</td><td>'+safe(r.location)+'</td><td>'+priorityBadge(r.priority)+'</td><td>'+safe(r.status)+'</td><td>'+safe(r.date)+'</td><td></td></tr>').join("");
 }
 function initFeedback(){
   const form=$("feedbackForm");if(!form)return;
