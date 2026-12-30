@@ -82,12 +82,14 @@ function initReport() {
     const title=$("title").value.trim();
     const description=$("description").value.trim();
     const location=$("location").value.trim();
+    const reporterEmail=$("reporterEmail").value.trim().toLowerCase();
     const validation=[
       [category.length>=2 && category.length<=80,"Choose a valid issue category."],
       [["Normal","High","Urgent","Critical"].includes(priority),"Choose a valid priority."],
       [title.length>=3 && title.length<=120,"Issue title must contain 3–120 characters."],
       [description.length>=5 && description.length<=2000,"Description must contain at least 5 characters and no more than 2,000."],
-      [location.length>=2 && location.length<=300,"Location must contain at least 2 characters and no more than 300."]
+      [location.length>=2 && location.length<=300,"Location must contain at least 2 characters and no more than 300."],
+      [/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporterEmail)&&reporterEmail.length<=254,"Enter a valid email address."]
     ];
     const invalid=validation.find(([ok])=>!ok);
     if(invalid){notice(msg,invalid[1],"warning");return;}
@@ -99,7 +101,7 @@ function initReport() {
       if(files.length)uploaded=await uploadImages(files);
       const randomBytes=new Uint8Array(5);crypto.getRandomValues(randomBytes);
       const referenceCode="UE-"+Array.from(randomBytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
-      const payload={reference_code:referenceCode,category,priority,title,description,location,ward:$("ward").value.trim()||null,landmark:$("landmark").value.trim()||null,contact_phone:$("phone").value.trim()||null,image_urls:uploaded};
+      const payload={reference_code:referenceCode,category,priority,title,description,location,reporter_email:reporterEmail,ward:$("ward").value.trim()||null,landmark:$("landmark").value.trim()||null,contact_phone:$("phone").value.trim()||null,image_urls:uploaded};
       // Avoid SELECT/RETURNING: public complaint rows are intentionally not readable through table SELECT RLS.
       const {error}=await db.from("complaints").insert(payload);
       if(error)throw error;
@@ -152,6 +154,7 @@ function initAdmin() {
   if(!form)return;
   const msg=$("adminMessage");
   const emailInput=$("staffEmail");
+  emailInput.value="";
   const passwordInput=$("staffPassword");
   const loginBtn=$("staffLoginBtn");
   async function authorizeStaff(session) {
@@ -196,7 +199,8 @@ function initAdmin() {
   });
   $("logoutBtn")?.addEventListener("click",async()=>{
     if(db)await db.auth.signOut();
-    notice(msg,"Signed out.","info");
+    emailInput.value="";passwordInput.value="";
+    notice(msg,"Signed out. Login fields cleared.","info");
     if($("adminInvitePanel"))$("adminInvitePanel").hidden=true;
     if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
   });
@@ -228,7 +232,7 @@ async function loadAdmin() {
   const body=$("adminRows");if(!body||!db)return;
   const {data:{session}}=await db.auth.getSession();
   if(!session){body.innerHTML="<tr><td colspan='5'>Please sign in.</td></tr>";return;}
-  const {data,error}=await db.from("complaints").select("id,reference_code,title,category,priority,description,location,ward,landmark,contact_phone,status,staff_note,image_urls,created_at,updated_at").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await db.from("complaints").select("id,reference_code,title,category,priority,description,location,ward,landmark,contact_phone,reporter_email,status,staff_note,image_urls,resolution_note,resolution_image_urls,resolved_at,created_at,updated_at").order("created_at",{ascending:false}).limit(100);
   if(error){body.innerHTML=`<tr><td colspan="5">${safe(error.message)}</td></tr>`;return;}
   if(!data?.length){body.innerHTML="<tr><td colspan='5'>No reports submitted yet.</td></tr>";return;}
   const rendered=await Promise.all(data.map(async r=>{
