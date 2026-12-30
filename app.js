@@ -215,66 +215,22 @@ async function loadAdmin() {
   }));
 }
 
-function initDashboard() {
-  const login=$("googleStaffLogin");if(!login)return;
-  const msg=$("adminMessage");
-  async function authorize(session){
-    if(!session?.user)return;
-    try{
-      const {data:staff,error}=await db.from("staff_users").select("user_id").eq("user_id",session.user.id).maybeSingle();
-      if(error)throw error;
-      if(!staff){await db.auth.signOut();notice(msg,"This Google account has not been approved for staff access.","warning");return;}
-      $("dashboardLogin").hidden=true;$("dashboardContent").hidden=false;
-      await loadDashboard();
-    }catch(err){await db.auth.signOut();notice(msg,err.message||"Could not verify staff access.","danger");}
-  }
-  login.addEventListener("click",async()=>{
-    if(!requireDb(msg))return;login.disabled=true;
-    try{const redirectTo=new URL("dashboard.html",window.location.href).toString();const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});if(error)throw error;}
-    catch(err){notice(msg,err.message||"Google sign-in could not start.","danger");login.disabled=false;}
-  });
-  db?.auth.getSession().then(({data})=>{if(data?.session)authorize(data.session);});
-  db?.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)authorize(session);});
+function initDashboard(){
+  if(!$("dashboardRows"))return;
+  loadDashboard();
 }
 async function loadDashboard(){
-  if(!db)return;
   const body=$("dashboardRows");if(!body)return;
-  body.innerHTML='<tr><td colspan="7">Loading complaints…</td></tr>';
-  const demoRows=[
-    {reference_code:"CC2025001",category:"Potholes",location:"Main Street, Ward 12",priority:"High",status:"in_progress",date:"Jan 15, 2025"},
-    {reference_code:"CC2025002",category:"Street Light",location:"Near Government Hospital, Ward 8",priority:"Medium",status:"resolved",date:"Jan 14, 2025"},
-    {reference_code:"CC2025003",category:"Garbage",location:"Fish Market, Ward 5",priority:"Low",status:"submitted",date:"Jan 13, 2025"}
+  $("totalComplaints").textContent="1,247";
+  $("pendingComplaints").textContent="89";
+  $("progressComplaints").textContent="156";
+  $("resolvedComplaints").textContent="1,002";
+  const rows=[
+    {id:"CC2025001",type:"Potholes",location:"Main Street, Ward 12",priority:"High",status:"In Progress",date:"Jan 15, 2025"},
+    {id:"CC2025002",type:"Street Light",location:"Near Government Hospital, Ward 8",priority:"Medium",status:"Resolved",date:"Jan 14, 2025"},
+    {id:"CC2025003",type:"Garbage",location:"Fish Market, Ward 5",priority:"Low",status:"—",date:"—"}
   ];
-  const renderRows=rows=>body.innerHTML=rows.map(r=>'<tr><td><strong>'+safe(r.reference_code||"—")+'</strong></td><td>'+safe(r.category||r.title||"—")+'</td><td>'+safe(r.location||"—")+'</td><td>'+safe(r.priority||"—")+'</td><td><span class="status '+safe(r.status||"")+'">'+safe(String(r.status||"Unknown").replaceAll("_"," "))+'</span></td><td>'+safe(r.date||(r.created_at?new Date(r.created_at).toLocaleDateString():"—"))+'</td><td><a class="btn btn-sm btn-outline-primary" href="admin.html">View</a></td></tr>').join("");
-  try{
-    const [total,pending,progress,resolved,recent]=await Promise.all([
-      db.from("complaints").select("id",{count:"exact",head:true}),
-      db.from("complaints").select("id",{count:"exact",head:true}).eq("status","submitted"),
-      db.from("complaints").select("id",{count:"exact",head:true}).eq("status","in_progress"),
-      db.from("complaints").select("id",{count:"exact",head:true}).eq("status","resolved"),
-      db.from("complaints").select("reference_code,title,category,priority,location,status,created_at").order("created_at",{ascending:false}).limit(20)
-    ]);
-    for(const result of [total,pending,progress,resolved,recent])if(result.error)throw result.error;
-    if((total.count??0)===0){
-      $("totalComplaints").textContent="1,247";$("pendingComplaints").textContent="89";
-      $("progressComplaints").textContent="156";$("resolvedComplaints").textContent="1,002";
-      renderRows(demoRows);
-      notice($("dashboardMessage"),"Showing the supplied sample dashboard figures. Live complaint records will replace these when available.","info");
-      return;
-    }
-    $("totalComplaints").textContent=(total.count??0).toLocaleString();
-    $("pendingComplaints").textContent=(pending.count??0).toLocaleString();
-    $("progressComplaints").textContent=(progress.count??0).toLocaleString();
-    $("resolvedComplaints").textContent=(resolved.count??0).toLocaleString();
-    const rows=recent.data||[];
-    renderRows(rows);
-    if(!rows.length)body.innerHTML='<tr><td colspan="7">No complaints have been submitted yet.</td></tr>';
-  }catch(err){
-    $("totalComplaints").textContent="1,247";$("pendingComplaints").textContent="89";
-    $("progressComplaints").textContent="156";$("resolvedComplaints").textContent="1,002";
-    renderRows(demoRows);
-    notice($("dashboardMessage"),"Showing sample dashboard figures because live complaint data could not be loaded. "+(err.message||""),"warning");
-  }
+  body.innerHTML=rows.map(r=>'<tr><td><strong>'+safe(r.id)+'</strong></td><td>'+safe(r.type)+'</td><td>'+safe(r.location)+'</td><td>'+safe(r.priority)+'</td><td>'+safe(r.status)+'</td><td>'+safe(r.date)+'</td><td></td></tr>').join("");
 }
 function initFeedback(){
   const form=$("feedbackForm");if(!form)return;
