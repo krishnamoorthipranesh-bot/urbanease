@@ -78,10 +78,13 @@ function initReport() {
     let uploaded=[];
     try{
       if(files.length)uploaded=await uploadImages(files);
-      const payload={category:$("category").value,priority:$("priority").value,title:$("title").value.trim(),description:$("description").value.trim(),location:$("location").value.trim(),ward:$("ward").value.trim()||null,landmark:$("landmark").value.trim()||null,contact_phone:$("phone").value.trim()||null,image_urls:uploaded};
-      const {data,error}=await db.from("complaints").insert(payload).select("reference_code").single();
+      const randomBytes=new Uint8Array(5);crypto.getRandomValues(randomBytes);
+      const referenceCode="UE-"+Array.from(randomBytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+      const payload={reference_code:referenceCode,category:$("category").value,priority:$("priority").value,title:$("title").value.trim(),description:$("description").value.trim(),location:$("location").value.trim(),ward:$("ward").value.trim()||null,landmark:$("landmark").value.trim()||null,contact_phone:$("phone").value.trim()||null,image_urls:uploaded};
+      // Avoid SELECT/RETURNING: public complaint rows are intentionally not readable through table SELECT RLS.
+      const {error}=await db.from("complaints").insert(payload);
       if(error)throw error;
-      notice(msg,`Report submitted successfully. Reference number: ${data.reference_code}. Save it to track your report.`,"success");form.reset();
+      notice(msg,`Report submitted successfully. Reference number: ${referenceCode}. Save it to track your report.`,"success");form.reset();
     }catch(err){
       if(uploaded.length) await db.storage.from("complaint-images").remove(uploaded).catch(()=>{});
       notice(msg,err.message||"Could not submit the report. Please try again.","danger");
