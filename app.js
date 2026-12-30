@@ -15,7 +15,7 @@ function requireDb(el){if(!db){notice(el,"Setup required: add your Supabase proj
 async function uploadImages(files){
  const urls=[]; for(const file of files){const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${crypto.randomUUID()}.${ext}`;
  const {error}=await db.storage.from("complaint-images").upload(path,file,{upsert:false,contentType:file.type});
- if(error)throw error; const {data}=db.storage.from("complaint-images").getPublicUrl(path);urls.push(data.publicUrl)} return urls;
+ if(error)throw error; urls.push(path)} return urls;
 }
 function initReport(){
  const form=$("reportForm");if(!form)return;
@@ -31,7 +31,7 @@ function initReport(){
  });
 }
 function initTrack(){const form=$("trackForm");if(!form)return;form.addEventListener("submit",async e=>{e.preventDefault();const out=$("trackResult");if(!requireDb(out))return;const ref=$("complaintId").value.trim().toUpperCase();
- const {data,error}=await db.from("complaints").select("reference_code,category,title,description,location,status,created_at,updated_at,staff_note").eq("reference_code",ref).maybeSingle();
+ const {data,error}=await db.schema("private").rpc("track_complaint",{p_reference_code:ref}).maybeSingle();
  if(error){notice(out,error.message,"danger");return}if(!data){notice(out,"No complaint found for that reference number.","warning");return}
  out.innerHTML=`<div class="card border-0 shadow-sm"><div class="card-body"><div class="d-flex justify-content-between flex-wrap gap-2"><h2 class="h5">${safe(data.title)}</h2><span class="status ${safe(data.status)}">${safe(data.status.replace("_"," "))}</span></div><p class="text-muted mb-1">${safe(data.reference_code)} · ${safe(data.category)}</p><p>${safe(data.description)}</p><p class="mb-1"><b>Location:</b> ${safe(data.location)}</p><p class="mb-1"><b>Submitted:</b> ${new Date(data.created_at).toLocaleString()}</p><p class="mb-0"><b>Last updated:</b> ${new Date(data.updated_at).toLocaleString()}</p>${data.staff_note?`<hr><b>Staff update:</b> ${safe(data.staff_note)} `:""}</div></div>`;
  });}
