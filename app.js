@@ -164,7 +164,8 @@ function initAdmin() {
         notice(msg,"Account created or signed in, but staff access has not been approved. Ask the UrbanEase administrator to authorize this account.", "warning");
         return false;
       }
-      notice(msg,"Staff access verified. Reports are ready.","success");
+      notice(msg,"Admin access verified. Reports are ready.","success");
+      const invitePanel=$("adminInvitePanel"); if(invitePanel) invitePanel.hidden=false;
       await loadAdmin();
       return true;
     } catch(err) {
@@ -196,7 +197,26 @@ function initAdmin() {
   $("logoutBtn")?.addEventListener("click",async()=>{
     if(db)await db.auth.signOut();
     notice(msg,"Signed out.","info");
+    if($("adminInvitePanel"))$("adminInvitePanel").hidden=true;
     if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
+  });
+  const inviteForm=$("adminInviteForm");
+  inviteForm?.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const out=$("adminInviteMessage"), button=$("addAdminBtn");
+    const email=$("newAdminEmail")?.value.trim().toLowerCase();
+    if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){notice(out,"Enter a valid email address.","warning");return;}
+    const {data:{session}}=await db.auth.getSession();
+    if(!session?.access_token){notice(out,"Please sign in again before adding an Admin.","warning");return;}
+    button.disabled=true;const old=button.innerHTML;button.innerHTML='<i class="fa-solid fa-spinner fa-spin me-2"></i>Adding…';
+    try{
+      const response=await fetch("/api/admin/invite",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({email})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||"Could not add this Admin.");
+      notice(out,result.invited?"Invitation sent. The user must open the email and finish account setup before signing in.":"Existing account has been granted Admin access. They can now sign in with their own email and password.","success");
+      inviteForm.reset();
+    }catch(err){notice(out,err.message||"Could not add this Admin.","danger");}
+    finally{button.disabled=false;button.innerHTML=old;}
   });
   db?.auth.getSession().then(({data})=>{if(data?.session)authorizeStaff(data.session);});
   db?.auth.onAuthStateChange((event,session)=>{
