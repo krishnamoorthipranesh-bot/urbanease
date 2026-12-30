@@ -154,7 +154,6 @@ function initAdmin() {
   const emailInput=$("staffEmail");
   const passwordInput=$("staffPassword");
   const loginBtn=$("staffLoginBtn");
-  const signupBtn=$("staffSignupBtn");
   async function authorizeStaff(session) {
     if(!session?.user)return false;
     try {
@@ -192,32 +191,6 @@ function initAdmin() {
     }finally{
       loginBtn.disabled=false;
       loginBtn.textContent=old;
-    }
-  });
-  signupBtn?.addEventListener("click",async()=>{
-    if(!requireDb(msg))return;
-    const email=emailInput.value.trim().toLowerCase();
-    const password=passwordInput.value;
-    if(!emailInput.reportValidity()||password.length<6){
-      notice(msg,"Enter a valid email and a password with at least 6 characters.","warning");
-      return;
-    }
-    signupBtn.disabled=true;
-    const old=signupBtn.textContent;
-    signupBtn.textContent="Creating account…";
-    try{
-      const {data,error}=await db.auth.signUp({email,password});
-      if(error)throw error;
-      if(data.session){
-        await authorizeStaff(data.session);
-      }else{
-        notice(msg,"Account registration started. Check your email if confirmation is enabled, then sign in. Staff access must be approved separately.","success");
-      }
-    }catch(err){
-      notice(msg,err.message||"Could not create the account.","danger");
-    }finally{
-      signupBtn.disabled=false;
-      signupBtn.textContent=old;
     }
   });
   $("logoutBtn")?.addEventListener("click",async()=>{
