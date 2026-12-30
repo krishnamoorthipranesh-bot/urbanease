@@ -16,7 +16,7 @@ function setupShell() {
     <div class="collapse navbar-collapse" id="mainNav">
       <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
         <a class="nav-link" href="index.html">Home</a><a class="nav-link" href="report.html">Report Issue</a>
-        <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="admin.html">Staff</a>
+        <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="awareness.html">Awareness</a><a class="nav-link" href="admin.html">Staff</a>
         <div class="dropdown nav-overflow"><button class="btn btn-outline-light overflow-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More display options" title="More options"><i class="fa-solid fa-ellipsis"></i></button>
           <ul class="dropdown-menu dropdown-menu-end shadow"><li><h6 class="dropdown-header">Display options</h6></li>
             <li><button class="dropdown-item" type="button" id="tvModeToggle"><i class="fa-solid fa-tv me-2"></i>TV display mode</button></li>
