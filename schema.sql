@@ -19,7 +19,8 @@ create table if not exists public.complaints (
   title text not null check (char_length(title) between 3 and 120),
   description text not null check (char_length(description) between 5 and 2000),
   location text not null check (char_length(location) between 2 and 300),
-  ward text, landmark text, contact_phone text,
+  ward text, landmark text, contact_phone text, reporter_email text,
+  resolution_note text, resolution_image_urls text[] not null default '{}', resolved_at timestamptz,
   image_urls text[] not null default '{}',
   status text not null default 'submitted' check (status in ('submitted','in_progress','resolved','rejected')),
   staff_note text,
@@ -37,7 +38,8 @@ create table if not exists public.complaint_tracking (
   reference_code text primary key, category text not null, title text not null,
   description text not null, location text not null,
   status text not null check (status in ('submitted','in_progress','resolved','rejected')),
-  created_at timestamptz not null, updated_at timestamptz not null, staff_note text
+  created_at timestamptz not null, updated_at timestamptz not null, staff_note text,
+  resolution_note text, resolution_image_urls text[] not null default '{}', resolved_at timestamptz
 );
 
 create or replace function private.is_staff()
@@ -56,11 +58,12 @@ returns trigger language plpgsql set search_path = ''
 as $$
 begin
  insert into public.complaint_tracking
- (reference_code,category,title,description,location,status,created_at,updated_at,staff_note)
- values (new.reference_code,new.category,new.title,new.description,new.location,new.status,new.created_at,new.updated_at,new.staff_note)
+ (reference_code,category,title,description,location,status,created_at,updated_at,staff_note,resolution_note,resolution_image_urls,resolved_at)
+ values (new.reference_code,new.category,new.title,new.description,new.location,new.status,new.created_at,new.updated_at,new.staff_note,new.resolution_note,new.resolution_image_urls,new.resolved_at)
  on conflict (reference_code) do update set category=excluded.category,title=excluded.title,
  description=excluded.description,location=excluded.location,status=excluded.status,
- updated_at=excluded.updated_at,staff_note=excluded.staff_note;
+ updated_at=excluded.updated_at,staff_note=excluded.staff_note,
+ resolution_note=excluded.resolution_note,resolution_image_urls=excluded.resolution_image_urls,resolved_at=excluded.resolved_at;
  return new;
 end;
 $$;
