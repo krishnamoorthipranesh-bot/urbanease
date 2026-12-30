@@ -241,14 +241,20 @@ async function loadDashboard(){
   const body=$("dashboardRows");if(!body)return;
   body.innerHTML='<tr><td colspan="6">Loading complaints…</td></tr>';
   try{
-    const {data,error}=await db.from("complaints").select("reference_code,title,category,priority,location,status,created_at").order("created_at",{ascending:false}).limit(1000);
-    if(error)throw error;
-    const rows=data||[];
-    $("totalComplaints").textContent=rows.length.toLocaleString();
-    $("pendingComplaints").textContent=rows.filter(r=>["submitted","pending","pending_review"].includes(String(r.status).toLowerCase())).length.toLocaleString();
-    $("progressComplaints").textContent=rows.filter(r=>String(r.status).toLowerCase()==="in_progress").length.toLocaleString();
-    $("resolvedComplaints").textContent=rows.filter(r=>String(r.status).toLowerCase()==="resolved").length.toLocaleString();
-    body.innerHTML=rows.slice(0,20).map(r=>'<tr><td><strong>'+safe(r.reference_code||"—")+'</strong></td><td>'+safe(r.category||r.title||"—")+'</td><td>'+safe(r.location||"—")+'</td><td>'+safe(r.priority||"—")+'</td><td><span class="status '+safe(r.status||"")+'">'+safe(String(r.status||"Unknown").replaceAll("_"," "))+'</span></td><td>'+safe(r.created_at?new Date(r.created_at).toLocaleDateString():"—")+'</td></tr>').join("")||'<tr><td colspan="6">No complaints have been submitted yet.</td></tr>';
+    const [total,pending,progress,resolved,recent]=await Promise.all([
+      db.from("complaints").select("id",{count:"exact",head:true}),
+      db.from("complaints").select("id",{count:"exact",head:true}).eq("status","submitted"),
+      db.from("complaints").select("id",{count:"exact",head:true}).eq("status","in_progress"),
+      db.from("complaints").select("id",{count:"exact",head:true}).eq("status","resolved"),
+      db.from("complaints").select("reference_code,title,category,priority,location,status,created_at").order("created_at",{ascending:false}).limit(20)
+    ]);
+    for(const result of [total,pending,progress,resolved,recent])if(result.error)throw result.error;
+    $("totalComplaints").textContent=(total.count??0).toLocaleString();
+    $("pendingComplaints").textContent=(pending.count??0).toLocaleString();
+    $("progressComplaints").textContent=(progress.count??0).toLocaleString();
+    $("resolvedComplaints").textContent=(resolved.count??0).toLocaleString();
+    const rows=recent.data||[];
+    body.innerHTML=rows.map(r=>'<tr><td><strong>'+safe(r.reference_code||"—")+'</strong></td><td>'+safe(r.category||r.title||"—")+'</td><td>'+safe(r.location||"—")+'</td><td>'+safe(r.priority||"—")+'</td><td><span class="status '+safe(r.status||"")+'">'+safe(String(r.status||"Unknown").replaceAll("_"," "))+'</span></td><td>'+safe(r.created_at?new Date(r.created_at).toLocaleDateString():"—")+'</td></tr>').join("")||'<tr><td colspan="6">No complaints have been submitted yet.</td></tr>';
   }catch(err){body.innerHTML='<tr><td colspan="6">'+safe(err.message||"Unable to load complaint statistics.")+'</td></tr>';notice($("dashboardMessage"),"Dashboard data could not be loaded. Check staff read access for complaints.","danger");}
 }
 function initFeedback(){
