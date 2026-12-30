@@ -132,6 +132,7 @@ function initTrack() {
       '<div class="detail-grid track-detail-grid"><div><small>Category</small><b>'+safe(data.category)+'</b></div><div><small>Location</small><b>'+safe(data.location)+'</b></div><div><small>Submitted</small><b>'+safe(new Date(data.created_at).toLocaleString())+'</b></div><div><small>Last updated</small><b>'+safe(new Date(data.updated_at).toLocaleString())+'</b></div></div>'+
       '<div class="track-description"><h3 class="h6 fw-bold">Reported details</h3><p class="mb-0">'+safe(data.description)+'</p></div>'+
       (data.staff_note?'<div class="staff-public-note"><span><i class="fa-solid fa-message me-2"></i>Staff update</span><p class="mb-0">'+safe(data.staff_note)+'</p></div>':'')+
+      (status==="resolved"&&data.resolution_note?'<div class="staff-public-note"><span><i class="fa-solid fa-circle-check me-2"></i>Resolution details</span><p class="mb-0">'+safe(data.resolution_note)+'</p></div>':'')+
       (status==="rejected"?'<p class="track-caution mb-0"><i class="fa-solid fa-circle-info me-2"></i>This report was marked as rejected. Review the staff update above for the available explanation.</p>':'')+'</section>';
     }catch(err){notice(out,err.message||"Unable to check the reference number.","danger");}
     finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-magnifying-glass me-2"></i>Track report';}
