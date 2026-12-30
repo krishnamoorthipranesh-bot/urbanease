@@ -234,3 +234,43 @@ img,svg{max-width:100%}
 @keyframes priority-pulse{0%,100%{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 17%,transparent),0 0 8px color-mix(in srgb,currentColor 42%,transparent)}50%{opacity:.48;box-shadow:0 0 0 5px color-mix(in srgb,currentColor 10%,transparent),0 0 15px color-mix(in srgb,currentColor 65%,transparent)}}
 @media(prefers-reduced-motion:reduce){.priority-light{animation:none}}
 @media(max-width:575.98px){.priority-badge{white-space:normal;gap:6px}.priority-badge small{font-size:.58rem}}
+
+
+/* Staff complaint list: keep every action visible without sideways scrolling */
+.admin-list-shell .table-responsive{overflow-x:hidden;max-width:100%}
+.admin-list-shell .table{width:100%;min-width:0;table-layout:fixed}
+.admin-list-shell .table th,.admin-list-shell .table td{white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.admin-list-shell .table th:nth-child(1){width:18%}
+.admin-list-shell .table th:nth-child(2){width:25%}
+.admin-list-shell .table th:nth-child(3){width:22%}
+.admin-list-shell .table th:nth-child(4){width:14%}
+.admin-list-shell .table th:nth-child(5){width:21%}
+.admin-list-shell .table td{padding:.8rem .55rem}
+.admin-list-shell .detail-toggle{white-space:normal;line-height:1.25}
+.admin-list-shell .complaint-detail-panel{width:100%;min-width:0}
+.admin-list-shell .staff-update-box,.admin-list-shell .staff-update-box>*{min-width:0;max-width:100%}
+.admin-list-shell .staff-update-box .d-flex{flex-wrap:wrap}
+.admin-list-shell .staff-update-box .d-flex>div{flex:1 1 220px;min-width:0}
+.admin-list-shell .staff-update-box .save-complaint{flex:0 1 auto;white-space:normal}
+@media(max-width:575.98px){
+  .admin-list-shell .table-responsive{overflow:visible;border:0;padding:0;box-shadow:none;background:transparent}
+  .admin-list-shell .table,.admin-list-shell .table tbody{display:block;width:100%}
+  .admin-list-shell .table thead{display:none}
+  .admin-list-shell .table .complaint-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin:0 0 12px;padding:8px;border:1px solid #dce5f2;border-radius:14px;background:#fff;box-shadow:0 7px 18px rgba(23,32,51,.06)}
+  .admin-list-shell .table .complaint-row td{display:block;min-width:0;width:auto;padding:9px 8px;border:0;white-space:normal;overflow-wrap:anywhere}
+  .admin-list-shell .table .complaint-row td:before{display:block;margin-bottom:4px;color:#78869c;font-size:.68rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase}
+  .admin-list-shell .table .complaint-row td:nth-child(1){grid-column:1/-1}
+  .admin-list-shell .table .complaint-row td:nth-child(1):before{content:"Reference"}
+  .admin-list-shell .table .complaint-row td:nth-child(2){grid-column:1/-1}
+  .admin-list-shell .table .complaint-row td:nth-child(2):before{content:"Issue"}
+  .admin-list-shell .table .complaint-row td:nth-child(3){grid-column:1/-1}
+  .admin-list-shell .table .complaint-row td:nth-child(3):before{content:"Location"}
+  .admin-list-shell .table .complaint-row td:nth-child(4):before{content:"Status"}
+  .admin-list-shell .table .complaint-row td:nth-child(5):before{content:"Action"}
+  .admin-list-shell .table .complaint-row .detail-toggle{width:100%;min-height:42px}
+  .admin-list-shell .table .detail-row{display:block;width:100%;margin:0 0 14px}
+  .admin-list-shell .table .detail-row>td{display:block;width:100%;padding:0;border:0}
+  .admin-list-shell .complaint-detail-panel{padding:14px;border-radius:14px}
+  .admin-list-shell .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-list-shell .staff-update-box .save-complaint{width:100%}
+}
