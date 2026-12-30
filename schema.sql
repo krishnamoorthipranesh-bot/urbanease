@@ -87,6 +87,7 @@ drop policy if exists "public can register volunteer" on public.volunteers;
 drop policy if exists "staff can view volunteers" on public.volunteers;
 drop policy if exists "staff can read staff list" on public.staff_users;
 drop policy if exists "public can read tracking records" on public.complaint_tracking;
+drop policy if exists "staff can read tracking table" on public.complaint_tracking;
 
 create policy "public can submit complaints" on public.complaints
 for insert to anon, authenticated with check (status='submitted' and staff_note is null);
@@ -100,15 +101,16 @@ create policy "staff can view volunteers" on public.volunteers
 for select to authenticated using ((select private.is_staff()));
 create policy "staff can read staff list" on public.staff_users
 for select to authenticated using (user_id=(select auth.uid()));
-create policy "public can read tracking records" on public.complaint_tracking
-for select to anon, authenticated using (true);
+create policy "staff can read tracking table" on public.complaint_tracking
+for select to authenticated using ((select private.is_staff()));
 
 grant insert on public.complaints to anon, authenticated;
 grant select, update on public.complaints to authenticated;
 grant insert on public.volunteers to anon, authenticated;
 grant select on public.volunteers to authenticated;
 grant select on public.staff_users to authenticated;
-grant select on public.complaint_tracking to anon, authenticated;
+grant select on public.complaint_tracking to authenticated;
+revoke all on public.complaint_tracking from anon;
 
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
 values ('complaint-images','complaint-images',false,5242880,array['image/jpeg','image/png','image/webp'])
@@ -122,3 +124,21 @@ for insert to anon, authenticated with check (bucket_id='complaint-images');
 
 -- Staff bootstrap (run after creating the staff user in Authentication):
 -- insert into public.staff_users(user_id) values ('AUTH_USER_UUID');
+
+-- Public tracking is intentionally limited to one high-entropy reference-code lookup.
+create or replace function public.track_complaint(p_reference_code text)
+returns table (
+ reference_code text, category text, title text, description text, location text,
+ status text, created_at timestamptz, updated_at timestamptz, staff_note text
+)
+language sql stable security definer
+set search_path = ''
+as $$
+ select c.reference_code,c.category,c.title,c.description,c.location,c.status,
+        c.created_at,c.updated_at,c.staff_note
+ from public.complaints c
+ where c.reference_code=upper(trim(p_reference_code))
+ limit 1;
+$$;
+revoke all on function public.track_complaint(text) from public;
+grant execute on function public.track_complaint(text) to anon, authenticated;
