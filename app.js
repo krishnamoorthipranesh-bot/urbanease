@@ -1,44 +1,151 @@
-/* UrbanEase client. Replace the two placeholders with your Supabase project URL
-   and anon/public key. Never put a service_role key in browser code. */
+/* UrbanEase client: public Supabase key only. Never place service_role here. */
 const SUPABASE_URL = "https://xovjlxrlskxkvzvencwb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
-const CONFIGURED = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
-const db = CONFIGURED && window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
-const $ = (id)=>document.getElementById(id);
-const safe = (s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function notice(el,msg,kind="info"){if(el)el.innerHTML=`<div class="alert alert-${kind} mb-0">${safe(msg)}</div>`}
-function setupShell(){
- const nav=$("nav"); if(nav)nav.innerHTML=`<nav class="navbar navbar-expand-lg navbar-dark"><div class="container"><a class="navbar-brand fw-bold" href="index.html">UrbanEase</a><button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button><div class="collapse navbar-collapse" id="mainNav"><div class="navbar-nav ms-auto"><a class="nav-link" href="index.html">Home</a><a class="nav-link" href="report.html">Report Issue</a><a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="admin.html">Staff</a></div></div></div></nav>`;
- const foot=$("footer"); if(foot)foot.innerHTML=`<footer><div class="container text-center"><strong>UrbanEase</strong><p class="mb-0 small">Community reporting for better neighbourhoods. In an emergency, contact your local emergency services.</p></div></footer>`;
+const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
+const $ = id => document.getElementById(id);
+const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;',"'":"&#39;"}[ch]));
+function notice(el, message, kind="info") { if (el) el.innerHTML = `<div class="alert alert-${kind} mb-0" role="alert">${safe(message)}</div>`; }
+function requireDb(el) { if (!db) { notice(el,"Database connection is unavailable. Please try again later.","danger"); return false; } return true; }
+
+function setupShell() {
+  const nav = $("nav");
+  if (nav) nav.innerHTML = `
+  <nav class="navbar navbar-expand-lg navbar-dark"><div class="container-fluid px-3 px-xl-5">
+    <a class="navbar-brand fw-bold" href="index.html"><span class="brand-mark">U</span> UrbanEase</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+        <a class="nav-link" href="index.html">Home</a><a class="nav-link" href="report.html">Report Issue</a>
+        <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="admin.html">Staff</a>
+        <div class="dropdown nav-overflow"><button class="btn btn-outline-light overflow-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More display options" title="More options"><i class="fa-solid fa-ellipsis"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end shadow"><li><h6 class="dropdown-header">Display options</h6></li>
+            <li><button class="dropdown-item" type="button" id="tvModeToggle"><i class="fa-solid fa-tv me-2"></i>TV display mode</button></li>
+            <li><button class="dropdown-item" type="button" id="themeToggle"><i class="fa-solid fa-palette me-2"></i>Red &amp; yellow theme</button></li>
+            <li><button class="dropdown-item" type="button" id="fontToggle"><i class="fa-solid fa-text-height me-2"></i>Large text</button></li>
+            <li><hr class="dropdown-divider"></li><li><button class="dropdown-item" type="button" id="resetDisplay"><i class="fa-solid fa-rotate-left me-2"></i>Reset display</button></li>
+          </ul>
+        </div>
+      </div>
+    </div></div></nav>`;
+  const foot = $("footer");
+  if (foot) foot.innerHTML = `<footer><div class="container text-center"><strong>UrbanEase</strong><p class="mb-0 small">Community reporting for better neighbourhoods. In an emergency, contact local emergency services.</p></div></footer>`;
+  initDisplayControls();
 }
-function requireDb(el){if(!db){notice(el,"Setup required: add your Supabase project URL and anon key in app.js, then run the SQL in schema.sql.","warning");return false}return true}
-async function uploadImages(files){
- const urls=[]; for(const file of files){const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`${crypto.randomUUID()}.${ext}`;
- const {error}=await db.storage.from("complaint-images").upload(path,file,{upsert:false,contentType:file.type});
- if(error)throw error; urls.push(path)} return urls;
+function initDisplayControls() {
+  const root = document.documentElement;
+  const apply = () => {
+    root.classList.toggle("tv-mode", localStorage.getItem("ue-tv") === "1");
+    root.classList.toggle("warm-theme", localStorage.getItem("ue-theme") === "1");
+    root.classList.toggle("large-text", localStorage.getItem("ue-font") === "1");
+    const tv = $("tvModeToggle"), theme = $("themeToggle"), font = $("fontToggle");
+    if (tv) tv.innerHTML = `<i class="fa-solid fa-tv me-2"></i>${root.classList.contains("tv-mode")?"Exit TV display mode":"TV display mode"}`;
+    if (theme) theme.innerHTML = `<i class="fa-solid fa-palette me-2"></i>${root.classList.contains("warm-theme")?"Use standard theme":"Red &amp; yellow theme"}`;
+    if (font) font.innerHTML = `<i class="fa-solid fa-text-height me-2"></i>${root.classList.contains("large-text")?"Standard text":"Large text"}`;
+  };
+  $("tvModeToggle")?.addEventListener("click",()=>{localStorage.setItem("ue-tv",root.classList.contains("tv-mode")?"0":"1");apply();});
+  $("themeToggle")?.addEventListener("click",()=>{localStorage.setItem("ue-theme",root.classList.contains("warm-theme")?"0":"1");apply();});
+  $("fontToggle")?.addEventListener("click",()=>{localStorage.setItem("ue-font",root.classList.contains("large-text")?"0":"1");apply();});
+  $("resetDisplay")?.addEventListener("click",()=>{["ue-tv","ue-theme","ue-font"].forEach(k=>localStorage.removeItem(k));apply();});
+  apply();
 }
-function initReport(){
- const form=$("reportForm");if(!form)return;
- $("gpsBtn").addEventListener("click",()=>{const hint=$("gpsHint");if(!navigator.geolocation){notice(hint,"GPS is not supported by this browser.","warning");return}
- hint.textContent="Finding location…";navigator.geolocation.getCurrentPosition(p=>{$("location").value=`GPS ${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`;hint.textContent="Location added. You can edit it.";},()=>hint.textContent="Could not access location. Enter it manually.",{enableHighAccuracy:true,timeout:10000});});
- form.addEventListener("submit",async e=>{e.preventDefault();const msg=$("reportMessage");if(!requireDb(msg))return;
- const selected=[...$("images").files];if(selected.length>3||selected.some(f=>f.size>5*1024*1024||!f.type.startsWith("image/"))){notice(msg,"Choose up to 3 image files, each no larger than 5 MB.","warning");return}
- const btn=form.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Submitting…";
- try{const image_urls=selected.length?await uploadImages(selected):[];const payload={category:$("category").value,priority:$("priority").value,title:$("title").value.trim(),description:$("description").value.trim(),location:$("location").value.trim(),ward:$("ward").value.trim()||null,landmark:$("landmark").value.trim()||null,contact_phone:$("phone").value.trim()||null,image_urls};
- const {data,error}=await db.from("complaints").insert(payload).select("reference_code").single();if(error)throw error;
- notice(msg,`Report submitted. Your reference number is ${data.reference_code}. Save it to track progress.`,"success");form.reset();
- }catch(err){notice(msg,err.message||"Could not submit the report. Please try again.","danger")}finally{btn.disabled=false;btn.textContent="Submit report"}
- });
+
+async function uploadImages(files) {
+  const paths=[];
+  for (const file of files) {
+    const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"") || "jpg";
+    const path=`${crypto.randomUUID?.() || Date.now()+"-"+Math.random().toString(16).slice(2)}.${ext}`;
+    const {error}=await db.storage.from("complaint-images").upload(path,file,{upsert:false,contentType:file.type});
+    if(error) throw error;
+    paths.push(path);
+  }
+  return paths;
 }
-function initTrack(){const form=$("trackForm");if(!form)return;form.addEventListener("submit",async e=>{e.preventDefault();const out=$("trackResult");if(!requireDb(out))return;const ref=$("complaintId").value.trim().toUpperCase();
- const {data,error}=await db.rpc("track_complaint",{p_reference_code:ref}).maybeSingle();
- if(error){notice(out,error.message,"danger");return}if(!data){notice(out,"No complaint found for that reference number.","warning");return}
- out.innerHTML=`<div class="card border-0 shadow-sm"><div class="card-body"><div class="d-flex justify-content-between flex-wrap gap-2"><h2 class="h5">${safe(data.title)}</h2><span class="status ${safe(data.status)}">${safe(data.status.replace("_"," "))}</span></div><p class="text-muted mb-1">${safe(data.reference_code)} · ${safe(data.category)}</p><p>${safe(data.description)}</p><p class="mb-1"><b>Location:</b> ${safe(data.location)}</p><p class="mb-1"><b>Submitted:</b> ${new Date(data.created_at).toLocaleString()}</p><p class="mb-0"><b>Last updated:</b> ${new Date(data.updated_at).toLocaleString()}</p>${data.staff_note?`<hr><b>Staff update:</b> ${safe(data.staff_note)} `:""}</div></div>`;
- });}
-function initVolunteer(){const form=$("volunteerForm");if(!form)return;form.addEventListener("submit",async e=>{e.preventDefault();const msg=$("volunteerMessage");if(!requireDb(msg))return;const {error}=await db.from("volunteers").insert({full_name:$("volName").value.trim(),email:$("volEmail").value.trim(),area:$("volArea").value.trim()||null,message:$("volMessage").value.trim()||null});if(error)notice(msg,error.message,"danger");else{notice(msg,"Thank you. Your volunteer interest has been registered.","success");form.reset()}})}
-function initAdmin(){const form=$("loginForm");if(!form)return;const msg=$("adminMessage");form.addEventListener("submit",async e=>{e.preventDefault();if(!requireDb(msg))return;const {error}=await db.auth.signInWithPassword({email:$("adminEmail").value,password:$("adminPassword").value});if(error)notice(msg,error.message,"danger");else{notice(msg,"Signed in.","success");loadAdmin()}});$("logoutBtn").addEventListener("click",async()=>{if(db)await db.auth.signOut();notice(msg,"Signed out.");$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>"});db?.auth.onAuthStateChange((_event,session)=>{if(session)loadAdmin()});}
-async function loadAdmin(){const body=$("adminRows");if(!body||!db)return;const {data:{session}}=await db.auth.getSession();if(!session){body.innerHTML="<tr><td colspan='5'>Please sign in.</td></tr>";return}
-const {data,error}=await db.from("complaints").select("id,reference_code,title,category,location,status").order("created_at",{ascending:false}).limit(100);if(error){body.innerHTML=`<tr><td colspan="5">${safe(error.message)}</td></tr>`;return}
-body.innerHTML=data.map(r=>`<tr><td>${safe(r.reference_code)}</td><td><b>${safe(r.title)}</b><br><small>${safe(r.category)}</small></td><td>${safe(r.location)}</td><td><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></td><td><select class="form-select form-select-sm status-select" data-id="${safe(r.id)}"><option ${r.status==="submitted"?"selected":""}>submitted</option><option ${r.status==="in_progress"?"selected":""}>in_progress</option><option ${r.status==="resolved"?"selected":""}>resolved</option><option ${r.status==="rejected"?"selected":""}>rejected</option></select><button class="btn btn-sm btn-primary mt-1 update-status" data-id="${safe(r.id)}">Save</button></td></tr>`).join("");
-body.querySelectorAll(".update-status").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.dataset.id;const status=body.querySelector(`.status-select[data-id="${id}"]`).value;const {error}=await db.from("complaints").update({status}).eq("id",id);if(error)notice($("adminMessage"),error.message,"danger");else{notice($("adminMessage"),"Complaint status updated.","success");loadAdmin()}}));}
-document.addEventListener("DOMContentLoaded",()=>{setupShell();initReport();initTrack();initVolunteer();initAdmin()});
+function initReport() {
+  const form=$("reportForm"); if(!form)return;
+  $("gpsBtn")?.addEventListener("click",()=>{
+    const hint=$("gpsHint");
+    if(!navigator.geolocation){notice(hint,"GPS is not supported by this browser.","warning");return;}
+    hint.textContent="Finding location…";
+    navigator.geolocation.getCurrentPosition(p=>{$("location").value=`GPS ${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`;hint.textContent="Location added. You can edit it.";},
+      ()=>{hint.textContent="Could not access location. Enter it manually.";},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+  });
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();const msg=$("reportMessage");if(!requireDb(msg))return;
+    if(!form.reportValidity())return;
+    const files=[...$("images").files];
+    if(files.length>3||files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024)){notice(msg,"Choose up to 3 JPG, PNG or WebP images, each no larger than 5 MB.","warning");return;}
+    const btn=form.querySelector('[type="submit"]');btn.disabled=true;const old=btn.textContent;btn.textContent="Submitting…";
+    let uploaded=[];
+    try{
+      if(files.length)uploaded=await uploadImages(files);
+      const payload={category:$("category").value,priority:$("priority").value,title:$("title").value.trim(),description:$("description").value.trim(),location:$("location").value.trim(),ward:$("ward").value.trim()||null,landmark:$("landmark").value.trim()||null,contact_phone:$("phone").value.trim()||null,image_urls:uploaded};
+      const {data,error}=await db.from("complaints").insert(payload).select("reference_code").single();
+      if(error)throw error;
+      notice(msg,`Report submitted successfully. Reference number: ${data.reference_code}. Save it to track your report.`,"success");form.reset();
+    }catch(err){
+      if(uploaded.length) await db.storage.from("complaint-images").remove(uploaded).catch(()=>{});
+      notice(msg,err.message||"Could not submit the report. Please try again.","danger");
+    }finally{btn.disabled=false;btn.textContent=old;}
+  });
+}
+function initTrack() {
+  const form=$("trackForm");if(!form)return;
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();const out=$("trackResult");if(!requireDb(out))return;
+    const ref=$("complaintId").value.trim().toUpperCase();
+    if(!/^UE-[A-F0-9]{10}$/.test(ref)){notice(out,"Enter a valid reference number in the format UE-XXXXXXXXXX.","warning");return;}
+    const btn=form.querySelector('[type="submit"]');btn.disabled=true;btn.textContent="Checking…";
+    try{
+      const {data,error}=await db.rpc("track_complaint",{p_reference_code:ref}).maybeSingle();
+      if(error)throw error;
+      if(!data){notice(out,"No complaint found for that reference number.","warning");return;}
+      out.innerHTML=`<div class="card border-0 shadow-sm"><div class="card-body"><div class="d-flex justify-content-between flex-wrap gap-2"><h2 class="h5">${safe(data.title)}</h2><span class="status ${safe(data.status)}">${safe(data.status.replace("_"," "))}</span></div><p class="text-muted mb-1">${safe(data.reference_code)} · ${safe(data.category)}</p><p>${safe(data.description)}</p><p class="mb-1"><b>Location:</b> ${safe(data.location)}</p><p class="mb-1"><b>Submitted:</b> ${new Date(data.created_at).toLocaleString()}</p><p class="mb-0"><b>Last updated:</b> ${new Date(data.updated_at).toLocaleString()}</p>${data.staff_note?`<hr><b>Staff update:</b> ${safe(data.staff_note)} `:""}</div></div>`;
+    }catch(err){notice(out,err.message||"Unable to check the reference number.","danger");}
+    finally{btn.disabled=false;btn.textContent="Track";}
+  });
+}
+function initVolunteer() {
+  const form=$("volunteerForm");if(!form)return;
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();const msg=$("volunteerMessage");if(!requireDb(msg)||!form.reportValidity())return;
+    const btn=form.querySelector('[type="submit"]');btn.disabled=true;const old=btn.innerHTML;btn.textContent="Registering…";
+    try{
+      const {error}=await db.from("volunteers").insert({full_name:$("volName").value.trim(),email:$("volEmail").value.trim(),area:$("volArea").value.trim()||null,message:$("volMessage").value.trim()||null});
+      if(error)throw error;notice(msg,"Thank you. Your volunteer interest has been registered.","success");form.reset();
+    }catch(err){notice(msg,err.message||"Registration failed. Please try again.","danger");}
+    finally{btn.disabled=false;btn.innerHTML=old;}
+  });
+}
+function initAdmin() {
+  const form=$("loginForm");if(!form)return;const msg=$("adminMessage");
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();if(!requireDb(msg)||!form.reportValidity())return;
+    const btn=form.querySelector('[type="submit"]');btn.disabled=true;
+    try{
+      const {data,error}=await db.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});
+      if(error)throw error;
+      const {data:staff,error:staffError}=await db.from("staff_users").select("user_id").eq("user_id",data.user.id).maybeSingle();
+      if(staffError)throw staffError;
+      if(!staff){await db.auth.signOut();throw new Error("This account is not enabled for staff access. Ask the project owner to authorize it.");}
+      notice(msg,"Staff sign-in successful.","success");await loadAdmin();
+    }catch(err){notice(msg,err.message||"Sign-in failed.","danger");}
+    finally{btn.disabled=false;}
+  });
+  $("logoutBtn")?.addEventListener("click",async()=>{if(db)await db.auth.signOut();notice(msg,"Signed out.");$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";});
+  db?.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"&&$("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";});
+}
+async function loadAdmin() {
+  const body=$("adminRows");if(!body||!db)return;
+  const {data:{session}}=await db.auth.getSession();if(!session){body.innerHTML="<tr><td colspan='5'>Please sign in.</td></tr>";return;}
+  const {data,error}=await db.from("complaints").select("id,reference_code,title,category,location,status,image_urls").order("created_at",{ascending:false}).limit(100);
+  if(error){body.innerHTML=`<tr><td colspan="5">${safe(error.message)}</td></tr>`;return;}
+  if(!data?.length){body.innerHTML="<tr><td colspan='5'>No reports submitted yet.</td></tr>";return;}
+  body.innerHTML=data.map(r=>`<tr><td>${safe(r.reference_code)}</td><td><b>${safe(r.title)}</b><br><small>${safe(r.category)}</small>${r.image_urls?.length?`<br><small>${r.image_urls.length} photo(s)</small>`:""}</td><td>${safe(r.location)}</td><td><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></td><td><select class="form-select form-select-sm status-select" data-id="${safe(r.id)}" aria-label="Status for ${safe(r.reference_code)}"><option value="submitted" ${r.status==="submitted"?"selected":""}>Submitted</option><option value="in_progress" ${r.status==="in_progress"?"selected":""}>In progress</option><option value="resolved" ${r.status==="resolved"?"selected":""}>Resolved</option><option value="rejected" ${r.status==="rejected"?"selected":""}>Rejected</option></select><button class="btn btn-sm btn-primary mt-1 update-status" data-id="${safe(r.id)}">Save</button></td></tr>`).join("");
+  body.querySelectorAll(".update-status").forEach(btn=>btn.addEventListener("click",async()=>{
+    const id=btn.dataset.id,select=body.querySelector(`.status-select[data-id="${id}"]`);btn.disabled=true;
+    try{const {error}=await db.from("complaints").update({status:select.value}).eq("id",id);if(error)throw error;notice($("adminMessage"),"Complaint status updated.","success");await loadAdmin();}
+    catch(err){notice($("adminMessage"),err.message||"Status update failed.","danger");}
+    finally{btn.disabled=false;}
+  }));
+}
+document.addEventListener("DOMContentLoaded",()=>{setupShell();initReport();initTrack();initVolunteer();initAdmin();});
