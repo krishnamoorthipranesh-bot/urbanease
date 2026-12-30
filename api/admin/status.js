@@ -1,0 +1,41 @@
+// Authenticated status updates and formal email notifications for UrbanEase.
+const U=process.env.SUPABASE_URL||"https://xovjlxrlskxkvzvencwb.supabase.co";
+const A=process.env.SUPABASE_ANON_KEY||"sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
+const K=process.env.SUPABASE_SERVICE_ROLE_KEY,R=process.env.RESEND_API_KEY,F=process.env.RESEND_FROM_EMAIL;
+const SITE="https://urbanease-krishnamoorthipranesh-2865.vercel.app";
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function mail(to,subject,html){const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+R,"Content-Type":"application/json"},body:JSON.stringify({from:F,to:[to],subject,html})});if(!r.ok)throw new Error("Email provider returned "+r.status);}
+function html(c,role){
+ const rejected=c.status==="rejected",heading=rejected?"Complaint not accepted":"Complaint is now in progress",explanation=rejected?c.staff_note:(c.staff_note||"The complaint has been accepted for review and is being processed by the UrbanEase team.");
+ const rows=[["Reference",c.reference_code],["Issue",c.title],["Category",c.category],["Location",c.location],["Updated on",new Date(c.updated_at).toLocaleString("en-IN")]];
+ return '<div style="margin:0;background:#eef2f6;padding:26px 12px;font-family:Arial,sans-serif;color:#203044"><div style="max-width:660px;margin:auto;background:#fff;border:1px solid #d9e1e8;border-radius:8px;overflow:hidden"><header style="background:#173b61;color:#fff;padding:24px 28px"><div style="font-size:12px;letter-spacing:2px;font-weight:bold">URBANEASE · CIVIC SERVICE UPDATE</div><h1 style="font-size:23px;margin:12px 0 4px">'+heading+'</h1><div style="font-size:13px;color:#dce8f4">Complaint status notification</div></header><main style="padding:26px 28px;line-height:1.65"><p>Dear '+(role==="Admin"?"Administrator":"Resident")+',</p><p>Your complaint status has been updated to <b style="color:'+(rejected?"#9b2c2c":"#175a45")+'">'+(rejected?"REJECTED":"IN PROGRESS")+'</b>.</p><table style="width:100%;border-collapse:collapse;font-size:14px">'+rows.map(x=>'<tr><td style="padding:9px;border-bottom:1px solid #e6ebf0;color:#5d6c7b;width:125px">'+esc(x[0])+'</td><td style="padding:9px;border-bottom:1px solid #e6ebf0;font-weight:600">'+esc(x[1])+'</td></tr>').join("")+'</table><h3 style="font-size:16px">'+(rejected?"Reason for rejection":"Staff update")+'</h3><p style="white-space:pre-wrap">'+esc(explanation||"No additional note was provided.")+'</p><p><a href="'+SITE+'/track.html" style="display:inline-block;background:#173b61;color:#fff;text-decoration:none;padding:12px 18px;border-radius:5px">View complaint status</a></p><p style="font-size:12px;color:#6e7d8c;border-top:1px solid #e6ebf0;padding-top:16px">This notification was sent by UrbanEase and is not an official government communication.</p></main></div></div>';
+}
+module.exports=async function(req,res){
+ res.setHeader("Cache-Control","no-store");
+ if(req.method!=="POST")return res.status(405).json({error:"Method not allowed."});
+ if(!K||!R||!F)return res.status(503).json({error:"Email service is not configured. Add the required Resend settings in Vercel."});
+ const token=(req.headers.authorization||"").startsWith("Bearer ")?req.headers.authorization.slice(7):"";
+ if(!token)return res.status(401).json({error:"Sign in as an authorised Admin."});
+ try{
+  const auth=await fetch(U+"/auth/v1/user",{headers:{apikey:A,Authorization:"Bearer "+token}});
+  if(!auth.ok)return res.status(401).json({error:"Session expired. Sign in again."});
+  const caller=await auth.json(),headers={apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"};
+  const membership=await fetch(U+"/rest/v1/staff_users?select=user_id&user_id=eq."+encodeURIComponent(caller.id),{headers}),members=await membership.json();
+  if(!membership.ok||!members.length)return res.status(403).json({error:"Admin permission required."});
+  const {complaintId,status,staffNote}=req.body||{};
+  if(!/^[0-9a-f-]{36}$/i.test(String(complaintId||""))||!["in_progress","rejected"].includes(status)||typeof staffNote!=="string"||staffNote.trim().length>(status==="rejected"?1500:1000)||(status==="rejected"&&staffNote.trim().length<5))return res.status(400).json({error:"A valid status and required rejection reason are needed."});
+  const lookup=await fetch(U+"/rest/v1/complaints?select=id,reference_code,title,category,location,reporter_email,status&id=eq."+encodeURIComponent(complaintId),{headers}),found=await lookup.json();
+  if(!lookup.ok||!found.length)return res.status(404).json({error:"Complaint not found."});
+  const old=found[0];
+  if(old.status===status)return res.status(409).json({error:"This complaint already has that status."});
+  if(!old.reporter_email)return res.status(409).json({error:"Reporter email is missing; status was not changed."});
+  const update=await fetch(U+"/rest/v1/complaints?id=eq."+encodeURIComponent(complaintId),{method:"PATCH",headers:{...headers,Prefer:"return=representation"},body:JSON.stringify({status,staff_note:staffNote.trim(),updated_at:new Date().toISOString()})}),updated=await update.json();
+  if(!update.ok||!updated.length)return res.status(502).json({error:"Could not save the status update."});
+  const c=updated[0],ar=await fetch(U+"/rest/v1/staff_users?select=user_id",{headers}),admins=ar.ok?await ar.json():[];
+  const ur=await fetch(U+"/auth/v1/admin/users?page=1&per_page=1000",{headers}),up=ur.ok?await ur.json():{},users=Array.isArray(up)?up:(up.users||[]);
+  const adminEmails=admins.map(x=>users.find(u=>u.id===x.user_id)?.email).filter(Boolean),recipients=[...new Set([old.reporter_email,...adminEmails].map(x=>String(x).toLowerCase()))];
+  const outcomes=await Promise.allSettled(recipients.map(to=>mail(to,"UrbanEase "+(status==="rejected"?"complaint rejected":"complaint in progress")+" · "+c.reference_code,html(c,to===String(old.reporter_email).toLowerCase()?"Resident":"Admin"))));
+  const failed=outcomes.filter(x=>x.status==="rejected").length;
+  return res.status(failed?207:200).json({ok:true,sent:outcomes.length-failed,failed,warning:failed?"Status saved, but one or more emails failed. Check Resend delivery logs.":null});
+ }catch(error){return res.status(500).json({error:"Status update failed: "+String(error.message||"Unexpected error").slice(0,180)});}
+};
