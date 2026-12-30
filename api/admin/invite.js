@@ -28,7 +28,7 @@ module.exports = async function handler(req, res) {
     if (!Array.isArray(memberships) || memberships.length === 0) return res.status(403).json({ error: "Only an existing Admin can add another Admin." });
 
     const email = String(req.body?.email || "").trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return res.status(400).json({ error: "Enter a valid email address." });
     }
     if (email === String(caller.email || "").toLowerCase()) return res.status(409).json({ error: "This email already has Admin access." });
