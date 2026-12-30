@@ -20,7 +20,7 @@ function setupShell() {
         <div class="dropdown nav-overflow"><button class="btn btn-outline-light overflow-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More display options" title="More options"><i class="fa-solid fa-ellipsis"></i></button>
           <ul class="dropdown-menu dropdown-menu-end shadow"><li><h6 class="dropdown-header">Display options</h6></li>
             <li><button class="dropdown-item" type="button" id="tvModeToggle"><i class="fa-solid fa-tv me-2"></i>TV display mode</button></li>
-            <li><button class="dropdown-item" type="button" id="themeToggle"><i class="fa-solid fa-palette me-2"></i>Red &amp; yellow theme</button></li>
+            <li><button class="dropdown-item" type="button" id="themeToggle"><i class="fa-solid fa-palette me-2"></i>Soft contrast theme</button></li>
             <li><button class="dropdown-item" type="button" id="fontToggle"><i class="fa-solid fa-text-height me-2"></i>Large text</button></li>
             <li><hr class="dropdown-divider"></li><li><button class="dropdown-item" type="button" id="resetDisplay"><i class="fa-solid fa-rotate-left me-2"></i>Reset display</button></li>
           </ul>
@@ -39,7 +39,7 @@ function initDisplayControls() {
     root.classList.toggle("large-text", localStorage.getItem("ue-font") === "1");
     const tv = $("tvModeToggle"), theme = $("themeToggle"), font = $("fontToggle");
     if (tv) tv.innerHTML = `<i class="fa-solid fa-tv me-2"></i>${root.classList.contains("tv-mode")?"Exit TV display mode":"TV display mode"}`;
-    if (theme) theme.innerHTML = `<i class="fa-solid fa-palette me-2"></i>${root.classList.contains("warm-theme")?"Use standard theme":"Red &amp; yellow theme"}`;
+    if (theme) theme.innerHTML = `<i class="fa-solid fa-palette me-2"></i>${root.classList.contains("warm-theme")?"Use standard theme":"Soft contrast theme"}`;
     if (font) font.innerHTML = `<i class="fa-solid fa-text-height me-2"></i>${root.classList.contains("large-text")?"Standard text":"Large text"}`;
   };
   $("tvModeToggle")?.addEventListener("click",()=>{localStorage.setItem("ue-tv",root.classList.contains("tv-mode")?"0":"1");apply();});
