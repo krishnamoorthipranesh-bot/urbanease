@@ -128,56 +128,47 @@ function initVolunteer() {
     const btn=form.querySelector('[type="submit"]');btn.disabled=true;const old=btn.innerHTML;btn.textContent="Registering…";
     try{
       const {error}=await db.from("volunteers").insert({full_name:$("volName").value.trim(),email:$("volEmail").value.trim(),area:$("volArea").value.trim()||null,message:$("volMessage").value.trim()||null});
-      if(error)throw error;notice(msg,"Thank you. Your volunteer interest has been registered.","success");form.reset();
+      if(error)throw error;notice(msg,"Thank you. Your volunteer interest has been registered.","success");form.reset();if(counter)counter.textContent="0 / 1000";
     }catch(err){notice(msg,err.message||"Registration failed. Please try again.","danger");}
     finally{btn.disabled=false;btn.innerHTML=old;}
   });
 }
 function initAdmin() {
-  const form=$("loginForm");if(!form)return;
-  const msg=$("adminMessage");
   const googleBtn=$("googleStaffLogin");
+  if(!googleBtn)return;
+  const msg=$("adminMessage");
   let checking=false;
   async function authorizeStaff(session) {
-    if(!session?.user)return false;
-    if(checking)return false;
+    if(!session?.user||checking)return false;
     checking=true;
     try {
       const {data:staff,error}=await db.from("staff_users").select("user_id").eq("user_id",session.user.id).maybeSingle();
       if(error)throw error;
-      if(!staff) {
-        await db.auth.signOut();
-        notice(msg,"Google account verified, but staff access has not been granted to this account. Contact the project owner.", "warning");
-        return false;
-      }
-      notice(msg,"Google staff sign-in successful.", "success");
-      await loadAdmin();
-      return true;
+      if(!staff){await db.auth.signOut();notice(msg,"This Google account has not been approved for staff access.","warning");return false;}
+      notice(msg,"Staff access verified. Reports are ready.","success");
+      await loadAdmin();return true;
     } catch(err) {
       await db.auth.signOut();
-      notice(msg,err.message||"Could not verify staff access. Please try again.","danger");
-      return false;
-    } finally { checking=false; }
+      notice(msg,err.message||"Could not verify staff access.","danger");return false;
+    } finally {checking=false;}
   }
-  googleBtn?.addEventListener("click",async()=>{
+  googleBtn.addEventListener("click",async()=>{
     if(!requireDb(msg))return;
-    googleBtn.disabled=true;
-    const old=googleBtn.innerHTML;
-    googleBtn.innerHTML='<i class="fa-solid fa-circle-notch fa-spin me-2"></i>Connecting to Google…';
+    googleBtn.disabled=true;const old=googleBtn.innerHTML;
+    googleBtn.innerHTML='<i class="fa-solid fa-circle-notch fa-spin me-2"></i>Connecting…';
     try {
       const redirectTo=new URL("admin.html",window.location.href).toString();
       const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});
       if(error)throw error;
     } catch(err) {
-      notice(msg,err.message||"Google sign-in could not start. Check that Google OAuth is enabled in Supabase.","danger");
+      notice(msg,err.message||"Google sign-in could not start. Check the Supabase Google provider settings.","danger");
       googleBtn.disabled=false;googleBtn.innerHTML=old;
     }
   });
-  form.addEventListener("submit",e=>e.preventDefault());
   $("logoutBtn")?.addEventListener("click",async()=>{
     if(db)await db.auth.signOut();
-    notice(msg,"Signed out.");
-    $("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
+    notice(msg,"Signed out.","info");
+    if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
   });
   db?.auth.getSession().then(({data})=>{if(data?.session)authorizeStaff(data.session);});
   db?.auth.onAuthStateChange((event,session)=>{
@@ -187,16 +178,40 @@ function initAdmin() {
 }
 async function loadAdmin() {
   const body=$("adminRows");if(!body||!db)return;
-  const {data:{session}}=await db.auth.getSession();if(!session){body.innerHTML="<tr><td colspan='5'>Please sign in.</td></tr>";return;}
-  const {data,error}=await db.from("complaints").select("id,reference_code,title,category,location,status,image_urls").order("created_at",{ascending:false}).limit(100);
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){body.innerHTML="<tr><td colspan='5'>Please sign in.</td></tr>";return;}
+  const {data,error}=await db.from("complaints").select("id,reference_code,title,category,priority,description,location,ward,landmark,contact_phone,status,staff_note,image_urls,created_at,updated_at").order("created_at",{ascending:false}).limit(100);
   if(error){body.innerHTML=`<tr><td colspan="5">${safe(error.message)}</td></tr>`;return;}
   if(!data?.length){body.innerHTML="<tr><td colspan='5'>No reports submitted yet.</td></tr>";return;}
-  const rendered=await Promise.all(data.map(async r=>{let photos="";for(const path of (r.image_urls||[])){const {data:link}=await db.storage.from("complaint-images").createSignedUrl(path,3600);if(link?.signedUrl)photos+=`<a class="d-inline-block me-2 mt-1" href="${safe(link.signedUrl)}" target="_blank" rel="noopener noreferrer">View photo</a>`;}return `<tr><td>${safe(r.reference_code)}</td><td><b>${safe(r.title)}</b><br><small>${safe(r.category)}</small>${photos?`<div>${photos}</div>`:""}</td><td>${safe(r.location)}</td><td><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></td><td><select class="form-select form-select-sm status-select" data-id="${safe(r.id)}" aria-label="Status for ${safe(r.reference_code)}"><option value="submitted" ${r.status==="submitted"?"selected":""}>Submitted</option><option value="in_progress" ${r.status==="in_progress"?"selected":""}>In progress</option><option value="resolved" ${r.status==="resolved"?"selected":""}>Resolved</option><option value="rejected" ${r.status==="rejected"?"selected":""}>Rejected</option></select><button class="btn btn-sm btn-primary mt-1 update-status" data-id="${safe(r.id)}">Save</button></td></tr>`;}));body.innerHTML=rendered.join("");
-  body.querySelectorAll(".update-status").forEach(btn=>btn.addEventListener("click",async()=>{
-    const id=btn.dataset.id,select=body.querySelector(`.status-select[data-id="${id}"]`);btn.disabled=true;
-    try{const {error}=await db.from("complaints").update({status:select.value}).eq("id",id);if(error)throw error;notice($("adminMessage"),"Complaint status updated.","success");await loadAdmin();}
-    catch(err){notice($("adminMessage"),err.message||"Status update failed.","danger");}
-    finally{btn.disabled=false;}
+  const rendered=await Promise.all(data.map(async r=>{
+    let photos="";
+    for(const path of (r.image_urls||[])){
+      const {data:link}=await db.storage.from("complaint-images").createSignedUrl(path,3600);
+      if(link?.signedUrl)photos+=`<a class="detail-photo" href="${safe(link.signedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-image me-1"></i>View photo</a>`;
+    }
+    const detailsId="detail-"+r.id;
+    return `<tr class="complaint-row"><td><strong>${safe(r.reference_code)}</strong><small class="d-block text-secondary">${safe(new Date(r.created_at).toLocaleDateString())}</small></td><td><strong>${safe(r.title)}</strong><small class="d-block text-secondary">${safe(r.category)} · ${safe(r.priority)}</small></td><td>${safe(r.location)}</td><td><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></td><td><button class="btn btn-sm btn-primary detail-toggle" type="button" data-target="${safe(detailsId)}"><i class="fa-solid fa-sliders me-1"></i>Details & update</button></td></tr>
+    <tr class="detail-row" id="${safe(detailsId)}" hidden><td colspan="5"><div class="complaint-detail-panel">
+      <div class="detail-heading"><div><span class="eyebrow">REPORT DETAILS</span><h3 class="h5 fw-bold mb-0">${safe(r.title)}</h3></div><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></div>
+      <p class="detail-description">${safe(r.description)}</p>
+      <div class="detail-grid"><div><small>Category</small><b>${safe(r.category)}</b></div><div><small>Priority</small><b>${safe(r.priority)}</b></div><div><small>Location</small><b>${safe(r.location)}</b></div><div><small>Ward</small><b>${safe(r.ward||"Not provided")}</b></div><div><small>Landmark</small><b>${safe(r.landmark||"Not provided")}</b></div><div><small>Contact</small><b>${safe(r.contact_phone||"Not provided")}</b></div><div><small>Submitted</small><b>${safe(new Date(r.created_at).toLocaleString())}</b></div><div><small>Last updated</small><b>${safe(new Date(r.updated_at).toLocaleString())}</b></div></div>
+      ${photos?`<div class="detail-photos mt-3">${photos}</div>`:""}
+      <div class="staff-update-box mt-3"><label class="form-label fw-semibold" for="note-${safe(r.id)}">Staff note / public update</label><textarea class="form-control staff-note" id="note-${safe(r.id)}" rows="3" maxlength="1000" placeholder="Write a clear update visible on the tracking page…">${safe(r.staff_note||"")}</textarea><div class="d-flex flex-column flex-sm-row gap-2 mt-3 align-items-sm-end"><div class="flex-grow-1"><label class="form-label fw-semibold" for="status-${safe(r.id)}">Complaint status</label><select class="form-select status-select" id="status-${safe(r.id)}"><option value="submitted" ${r.status==="submitted"?"selected":""}>Submitted</option><option value="in_progress" ${r.status==="in_progress"?"selected":""}>In progress</option><option value="resolved" ${r.status==="resolved"?"selected":""}>Resolved</option><option value="rejected" ${r.status==="rejected"?"selected":""}>Rejected</option></select></div><button class="btn btn-primary save-complaint" type="button" data-id="${safe(r.id)}"><i class="fa-solid fa-floppy-disk me-2"></i>Save update</button></div></div>
+    </div></td></tr>`;
+  }));
+  body.innerHTML=rendered.join("");
+  body.querySelectorAll(".detail-toggle").forEach(btn=>btn.addEventListener("click",()=>{
+    const row=$(btn.dataset.target);if(!row)return;row.hidden=!row.hidden;
+    btn.innerHTML=row.hidden?'<i class="fa-solid fa-sliders me-1"></i>Details & update':'<i class="fa-solid fa-chevron-up me-1"></i>Close details';
+  }));
+  body.querySelectorAll(".save-complaint").forEach(btn=>btn.addEventListener("click",async()=>{
+    const id=btn.dataset.id,status=$("status-"+id)?.value,note=$("note-"+id)?.value.trim()||null;
+    if(!["submitted","in_progress","resolved","rejected"].includes(status)){notice($("adminMessage"),"Choose a valid status.","warning");return;}
+    if(note&&note.length>1000){notice($("adminMessage"),"Staff note must be 1,000 characters or fewer.","warning");return;}
+    btn.disabled=true;const old=btn.innerHTML;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin me-2"></i>Saving…';
+    try{const {error}=await db.from("complaints").update({status,staff_note:note}).eq("id",id);if(error)throw error;notice($("adminMessage"),"Complaint details and staff update saved.","success");await loadAdmin();}
+    catch(err){notice($("adminMessage"),err.message||"Could not save the complaint update.","danger");}
+    finally{btn.disabled=false;btn.innerHTML=old;}
   }));
 }
 document.addEventListener("DOMContentLoaded",()=>{setupShell();initReport();initTrack();initVolunteer();initAdmin();});
