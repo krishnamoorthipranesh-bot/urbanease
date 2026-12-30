@@ -44,7 +44,8 @@ module.exports = async function handler(req, res) {
 
     let invited = false;
     if (!targetUser) {
-      const inviteResponse = await fetch(SUPABASE_URL + "/auth/v1/invite", {
+      const redirectTo = "https://urbanease-krishnamoorthipranesh-2865.vercel.app/admin.html";
+      const inviteResponse = await fetch(SUPABASE_URL + "/auth/v1/invite?redirect_to=" + encodeURIComponent(redirectTo), {
         method: "POST", headers: adminHeaders, body: JSON.stringify({ email })
       });
       const invitePayload = await inviteResponse.json().catch(() => ({}));
