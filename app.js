@@ -15,8 +15,8 @@ function setupShell() {
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="mainNav">
       <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        <a class="nav-link" href="index.html">Home</a><a class="nav-link" href="report.html">Report Issue</a>
-        <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="awareness.html">Awareness</a><a class="nav-link" href="admin.html">Staff</a>
+        <a class="nav-link" href="index.html">Home</a><a class="nav-link" href="dashboard.html">Dashboard</a><a class="nav-link" href="report.html">Report Issue</a>
+        <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="awareness.html">Awareness</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" href="admin.html">Staff</a>
       </div>
     </div></div></nav>`;
   const foot = $("footer");
@@ -214,4 +214,58 @@ async function loadAdmin() {
     finally{btn.disabled=false;btn.innerHTML=old;}
   }));
 }
-document.addEventListener("DOMContentLoaded",()=>{setupShell();initReport();initTrack();initVolunteer();initAdmin();});
+
+function initDashboard() {
+  const login=$("googleStaffLogin");if(!login)return;
+  const msg=$("adminMessage");
+  async function authorize(session){
+    if(!session?.user)return;
+    try{
+      const {data:staff,error}=await db.from("staff_users").select("user_id").eq("user_id",session.user.id).maybeSingle();
+      if(error)throw error;
+      if(!staff){await db.auth.signOut();notice(msg,"This Google account has not been approved for staff access.","warning");return;}
+      $("dashboardLogin").hidden=true;$("dashboardContent").hidden=false;
+      await loadDashboard();
+    }catch(err){await db.auth.signOut();notice(msg,err.message||"Could not verify staff access.","danger");}
+  }
+  login.addEventListener("click",async()=>{
+    if(!requireDb(msg))return;login.disabled=true;
+    try{const redirectTo=new URL("dashboard.html",window.location.href).toString();const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});if(error)throw error;}
+    catch(err){notice(msg,err.message||"Google sign-in could not start.","danger");login.disabled=false;}
+  });
+  db?.auth.getSession().then(({data})=>{if(data?.session)authorize(data.session);});
+  db?.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)authorize(session);});
+}
+async function loadDashboard(){
+  if(!db)return;
+  const body=$("dashboardRows");if(!body)return;
+  body.innerHTML='<tr><td colspan="6">Loading complaints…</td></tr>';
+  try{
+    const {data,error}=await db.from("complaints").select("reference_code,title,category,priority,location,status,created_at").order("created_at",{ascending:false}).limit(1000);
+    if(error)throw error;
+    const rows=data||[];
+    $("totalComplaints").textContent=rows.length.toLocaleString();
+    $("pendingComplaints").textContent=rows.filter(r=>["submitted","pending","pending_review"].includes(String(r.status).toLowerCase())).length.toLocaleString();
+    $("progressComplaints").textContent=rows.filter(r=>String(r.status).toLowerCase()==="in_progress").length.toLocaleString();
+    $("resolvedComplaints").textContent=rows.filter(r=>String(r.status).toLowerCase()==="resolved").length.toLocaleString();
+    body.innerHTML=rows.slice(0,20).map(r=>'<tr><td><strong>'+safe(r.reference_code||"—")+'</strong></td><td>'+safe(r.category||r.title||"—")+'</td><td>'+safe(r.location||"—")+'</td><td>'+safe(r.priority||"—")+'</td><td><span class="status '+safe(r.status||"")+'">'+safe(String(r.status||"Unknown").replaceAll("_"," "))+'</span></td><td>'+safe(r.created_at?new Date(r.created_at).toLocaleDateString():"—")+'</td></tr>').join("")||'<tr><td colspan="6">No complaints have been submitted yet.</td></tr>';
+  }catch(err){body.innerHTML='<tr><td colspan="6">'+safe(err.message||"Unable to load complaint statistics.")+'</td></tr>';notice($("dashboardMessage"),"Dashboard data could not be loaded. Check staff read access for complaints.","danger");}
+}
+function initFeedback(){
+  const form=$("feedbackForm");if(!form)return;
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();const out=$("feedbackMessage");
+    if(!requireDb(out)||!form.reportValidity())return;
+    const name=$("feedbackName").value.trim(),email=$("feedbackEmail").value.trim(),category=$("feedbackType").value,message=$("feedbackMessageText").value.trim();
+    if(name.length>100||email.length>254||message.length<5||message.length>2000){notice(out,"Please check the name, email and feedback length.","warning");return;}
+    const btn=form.querySelector('[type="submit"]'),old=btn.innerHTML;btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin me-2"></i>Sending…';
+    try{
+      const {error}=await db.from("feedback").insert({name:name||null,email:email||null,category,message});
+      if(error)throw error;
+      notice(out,"Thank you. Your feedback has been submitted.","success");form.reset();
+    }catch(err){notice(out,err.message||"Feedback could not be submitted.","danger");}
+    finally{btn.disabled=false;btn.innerHTML=old;}
+  });
+}
+
+document.addEventListener("DOMContentLoaded",()=>{setupShell();initReport();initTrack();initVolunteer();initAdmin();initDashboard();initFeedback();});
