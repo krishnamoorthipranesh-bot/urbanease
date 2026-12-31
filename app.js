@@ -189,6 +189,7 @@ function initAdmin() {
   const form=$("staffAuthForm");
   if(!form)return;
   const msg=$("adminMessage");
+  document.body.classList.add("admin-login-view");
   const emailInput=$("staffEmail");
   const passwordInput=$("staffPassword");
   const loginBtn=$("staffLoginBtn");
@@ -208,6 +209,7 @@ function initAdmin() {
   }
 
   function showWorkspace(role) {
+    document.body.classList.remove("admin-login-view");
     const loginCard=$("staffLoginCard");
     if(loginCard)loginCard.hidden=true;
     if($("adminNavLink"))$("adminNavLink").hidden=true;
@@ -304,6 +306,8 @@ function initAdmin() {
     if($("adminWorkspace"))$("adminWorkspace").hidden=true;
     if($("adminTopbar"))$("adminTopbar").hidden=true;
     if($("staffDashboard"))$("staffDashboard").hidden=true;
+    document.body.classList.add("admin-login-view");
+    document.body.classList.add("admin-login-view");
     if($("staffLoginCard"))$("staffLoginCard").hidden=false;
     if($("adminNavLink"))$("adminNavLink").hidden=false;
     if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
