@@ -98,7 +98,7 @@ module.exports = async function (req, res) {
         const user = users.find(function (item) { return item.id === admin.user_id; });
         return user && user.email;
       }).filter(validEmail);
-      recipients.push("kkpranesh4@gmail.com");
+      recipients.push("krishnamoorthipranesh@gmail.com");
       recipients = Array.from(new Set(recipients.map(function (email) { return email.toLowerCase(); })));
     } catch (lookupError) {
       console.error("Admin recipient lookup failed", lookupError);
