@@ -22,7 +22,7 @@ module.exports=async function(req,res){
   if(!auth.ok)return res.status(401).json({error:"Session expired. Sign in again."});
   const caller=await auth.json(),headers={apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"};
   const membership=await fetch(U+"/rest/v1/staff_users?select=role&user_id=eq."+encodeURIComponent(caller.id),{headers}),members=await membership.json();
-  if(!membership.ok||!members.some(m=>m.role==="admin"))return res.status(403).json({error:"Admin permission required."});
+  if(!membership.ok||!members.some(m=>["admin","staff"].includes(m.role)))return res.status(403).json({error:"Authorised Officer access required."});
   const {complaintId,status,staffNote}=req.body||{};
   if(!/^[0-9a-f-]{36}$/i.test(String(complaintId||""))||!["in_progress","rejected"].includes(status)||(staffNote!==null&&staffNote!==undefined&&typeof staffNote!=="string)||(typeof staffNote==="string"&&staffNote.trim().length>(status==="rejected"?1500:1000))||(status==="rejected"&&(typeof staffNote!=="string"||staffNote.trim().length<5)))return res.status(400).json({error:"A valid status and required rejection reason are needed."});
   const lookup=await fetch(U+"/rest/v1/complaints?select=id,reference_code,title,category,location,reporter_email,status&id=eq."+encodeURIComponent(complaintId),{headers}),found=await lookup.json();
@@ -32,7 +32,7 @@ module.exports=async function(req,res){
   if(!old.reporter_email)return res.status(409).json({error:"Reporter email is missing; status was not changed."});
   const update=await fetch(U+"/rest/v1/complaints?id=eq."+encodeURIComponent(complaintId),{method:"PATCH",headers:{...headers,Prefer:"return=representation"},body:JSON.stringify({status,staff_note:typeof staffNote==="string"&&staffNote.trim()?staffNote.trim():null,updated_at:new Date().toISOString()})}),updated=await update.json();
   if(!update.ok||!updated.length)return res.status(502).json({error:"Could not save the status update."});
-  const c=updated[0],ar=await fetch(U+"/rest/v1/staff_users?select=user_id",{headers}),admins=ar.ok?await ar.json():[];
+  const c=updated[0],ar=await fetch(U+"/rest/v1/staff_users?select=user_id&role=eq.admin",{headers}),admins=ar.ok?await ar.json():[];
   const ur=await fetch(U+"/auth/v1/admin/users?page=1&per_page=1000",{headers}),up=ur.ok?await ur.json():{},users=Array.isArray(up)?up:(up.users||[]);
   const adminEmails=admins.map(x=>users.find(u=>u.id===x.user_id)?.email).filter(Boolean),recipients=[...new Set([old.reporter_email,...adminEmails].map(x=>String(x).toLowerCase()))];
   const outcomes=await Promise.allSettled(recipients.map(to=>mail(to,"GOVINTEL "+(status==="rejected"?"complaint rejected":"complaint in progress")+" · "+c.reference_code,html(c,to===String(old.reporter_email).toLowerCase()?"Resident":"Admin"))));
