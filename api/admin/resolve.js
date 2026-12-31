@@ -34,7 +34,7 @@ module.exports=async function(req,res){
   if(!auth.ok)return res.status(401).json({error:"Session expired. Sign in again."});
   const caller=await auth.json();
   const headers={apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY,"Content-Type":"application/json"};
-  const membership=await fetch(SUPABASE_URL+"/rest/v1/staff_users?select=user_id&user_id=eq."+encodeURIComponent(caller.id),{headers});
+  const membership=await fetch(SUPABASE_URL+"/rest/v1/staff_users?select=user_id,role&user_id=eq."+encodeURIComponent(caller.id),{headers});
   const members=await membership.json();
   if(!membership.ok||!members.some(x=>["admin","staff"].includes(x.role)))return res.status(403).json({error:"Authorised Officer access required."});
   const {complaintId,staffNote,resolutionNote,resolutionImageUrls}=req.body||{};
