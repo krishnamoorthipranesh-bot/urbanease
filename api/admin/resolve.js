@@ -26,7 +26,7 @@ function makeEmail(c,links,role){
 module.exports=async function(req,res){
  res.setHeader("Cache-Control","no-store");
  if(req.method!=="POST")return res.status(405).json({error:"Method not allowed."});
- if(!SERVICE_KEY||!RESEND_KEY||!FROM)return res.status(503).json({error:"Email service is not configured. Add RESEND_API_KEY and a verified RESEND_FROM_EMAIL in Vercel."});
+ if(!SERVICE_KEY)return res.status(503).json({error:"Database service is not configured."});
  const token=(req.headers.authorization||"").startsWith("Bearer ")?req.headers.authorization.slice(7):"";
  if(!token)return res.status(401).json({error:"Sign in as an authorised Admin."});
  try{
@@ -36,7 +36,7 @@ module.exports=async function(req,res){
   const headers={apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY,"Content-Type":"application/json"};
   const membership=await fetch(SUPABASE_URL+"/rest/v1/staff_users?select=user_id&user_id=eq."+encodeURIComponent(caller.id),{headers});
   const members=await membership.json();
-  if(!membership.ok||!members.length)return res.status(403).json({error:"Admin permission required."});
+  if(!membership.ok||!members.some(x=>["admin","staff"].includes(x.role)))return res.status(403).json({error:"Authorised Officer access required."});
   const {complaintId,staffNote,resolutionNote,resolutionImageUrls}=req.body||{};
   if(!/^[0-9a-f-]{36}$/i.test(String(complaintId||""))||typeof resolutionNote!=="string"||resolutionNote.trim().length<5||resolutionNote.length>1500||!Array.isArray(resolutionImageUrls)||resolutionImageUrls.length<1||resolutionImageUrls.length>3||resolutionImageUrls.some(p=>typeof p!=="string"||!/^[a-f0-9-]{20,80}\.(jpg|jpeg|png|webp)$/i.test(p)))return res.status(400).json({error:"Enter resolution details and upload 1–3 valid proof photos."});
   const lookup=await fetch(SUPABASE_URL+"/rest/v1/complaints?select=id,reference_code,title,category,location,created_at,reporter_email,status&id=eq."+encodeURIComponent(complaintId),{headers});
@@ -44,21 +44,29 @@ module.exports=async function(req,res){
   if(!lookup.ok||!found.length)return res.status(404).json({error:"Complaint not found."});
   const old=found[0];
   if(old.status==="resolved")return res.status(409).json({error:"This complaint is already resolved."});
-  if(!old.reporter_email)return res.status(409).json({error:"Reporter email is missing. Ask the reporter to provide a valid email before resolving."});
   const update=await fetch(SUPABASE_URL+"/rest/v1/complaints?id=eq."+encodeURIComponent(complaintId),{method:"PATCH",headers:{...headers,Prefer:"return=representation"},body:JSON.stringify({status:"resolved",staff_note:staffNote||null,resolution_note:resolutionNote.trim(),resolution_image_urls:resolutionImageUrls,resolved_at:new Date().toISOString()})});
   const updated=await update.json();
   if(!update.ok||!updated.length)return res.status(502).json({error:"Could not save the resolution."});
   const c=updated[0];
-  const adminRowsResponse=await fetch(SUPABASE_URL+"/rest/v1/staff_users?select=user_id&role=eq.admin",{headers});
-  const adminRows=adminRowsResponse.ok?await adminRowsResponse.json():[];
-  const authUsersResponse=await fetch(SUPABASE_URL+"/auth/v1/admin/users?page=1&per_page=1000",{headers});
-  const authPayload=authUsersResponse.ok?await authUsersResponse.json():{};
-  const authUsers=Array.isArray(authPayload)?authPayload:(authPayload.users||[]);
-  const adminEmails=adminRows.map(x=>authUsers.find(u=>u.id===x.user_id)?.email).filter(Boolean);
-  const links=(await Promise.all(resolutionImageUrls.map(signedPhoto))).filter(Boolean);
-  const recipients=[...new Set([old.reporter_email,...adminEmails].map(x=>String(x).toLowerCase()))];
-  const outcomes=await Promise.allSettled(recipients.map(to=>sendEmail(to,"GOVINTEL complaint resolved · "+c.reference_code,makeEmail(c,links,to===String(old.reporter_email).toLowerCase()?"Resident":"Admin"))));
-  const failed=outcomes.filter(x=>x.status==="rejected").length;
-  return res.status(failed?207:200).json({ok:true,sent:outcomes.length-failed,failed,warning:failed?"Complaint saved as resolved, but one or more notification emails failed. Check Resend delivery logs.":null});
+  let sent=0,failed=0,warning=null;
+  if(!RESEND_KEY||!FROM){
+    warning="Complaint resolved and saved. Email notification settings need attention.";
+  }else{
+    try{
+      const adminRowsResponse=await fetch(SUPABASE_URL+"/rest/v1/staff_users?select=user_id&role=eq.admin",{headers});
+      const adminRows=adminRowsResponse.ok?await adminRowsResponse.json():[];
+      const authUsersResponse=await fetch(SUPABASE_URL+"/auth/v1/admin/users?page=1&per_page=1000",{headers});
+      const authPayload=authUsersResponse.ok?await authUsersResponse.json():{};
+      const authUsers=Array.isArray(authPayload)?authPayload:(authPayload.users||[]);
+      const adminEmails=adminRows.map(x=>authUsers.find(u=>u.id===x.user_id)?.email).filter(Boolean);
+      const links=(await Promise.all(resolutionImageUrls.map(signedPhoto))).filter(Boolean);
+      const recipients=[...new Set([old.reporter_email,...adminEmails].filter(Boolean).map(x=>String(x).toLowerCase()))];
+      const outcomes=await Promise.allSettled(recipients.map(to=>sendEmail(to,"GOVINTEL complaint resolved · "+c.reference_code,makeEmail(c,links,to===String(old.reporter_email||"").toLowerCase()?"Resident":"Admin"))));
+      sent=outcomes.filter(x=>x.status==="fulfilled").length;
+      failed=outcomes.length-sent;
+      if(failed)warning="Complaint resolved and saved, but one or more notification emails failed.";
+    }catch(emailError){warning="Complaint resolved and saved, but email notification processing failed.";}
+  }
+  return res.status(200).json({ok:true,status:c.status,sent,failed,warning});
  }catch(error){return res.status(500).json({error:"Resolution failed: "+String(error.message||"Unexpected error").slice(0,180)});}
 };
