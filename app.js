@@ -190,94 +190,120 @@ function initAdmin() {
   if(!form)return;
   const msg=$("adminMessage");
   const emailInput=$("staffEmail");
-  emailInput.value="";
   const passwordInput=$("staffPassword");
   const loginBtn=$("staffLoginBtn");
   let authorizationInFlight=null;
   let authorizedUserId=null;
+  let loginAttempt=0;
+
+  function showLoginState(isSigningIn) {
+    if(loginBtn){
+      loginBtn.disabled=isSigningIn;
+      loginBtn.innerHTML=isSigningIn
+        ? '<i class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true"></i>Signing in…'
+        : '<i class="fa-solid fa-lock me-2" aria-hidden="true"></i>Login securely';
+      loginBtn.setAttribute("aria-busy",String(isSigningIn));
+    }
+    form.setAttribute("aria-busy",String(isSigningIn));
+  }
+
+  function showWorkspace(role) {
+    const loginCard=$("staffLoginCard");
+    if(loginCard)loginCard.hidden=true;
+    if($("adminNavLink"))$("adminNavLink").hidden=true;
+    if(role==="admin"){
+      if($("adminWorkspace"))$("adminWorkspace").hidden=false;
+      if($("adminTopbar"))$("adminTopbar").hidden=false;
+      if($("adminInvitePanel"))$("adminInvitePanel").hidden=false;
+    }else{
+      if($("staffDashboard"))$("staffDashboard").hidden=false;
+    }
+  }
 
   async function authorizeStaff(session) {
-    if(!session?.user)return false;
+    if(!session?.user?.id)return false;
     const userId=session.user.id;
     if(authorizedUserId===userId)return true;
-    if(authorizationInFlight)return authorizationInFlight;
+    if(authorizationInFlight?.userId===userId)return authorizationInFlight.promise;
+    if(authorizationInFlight)return false;
 
-    authorizationInFlight=(async()=>{
-      try {
-        const {data:staff,error}=await db.from("staff_users").select("role").eq("user_id",userId).maybeSingle();
-        if(error)throw error;
-        if(!staff){
-          await db.auth.signOut();
-          notice(msg,"Account created or signed in, but staff access has not been approved. Ask the GOVINTEL administrator to authorize this account.","warning");
-          return false;
-        }
-        currentPortalRole=staff.role;
-        const role=staff.role==="admin"?"admin":"staff";
-        const onStaffPage=location.pathname.endsWith("/staff.html");
-        if(role==="staff"&&!onStaffPage){location.replace("staff.html");return true;}
-        if(role==="admin"&&onStaffPage){location.replace("admin.html");return true;}
-        if(role==="admin"){
-          $("staffLoginCard").hidden=true;
-          $("adminWorkspace").hidden=false;
-          $("adminTopbar").hidden=false;
-          if($("adminNavLink"))$("adminNavLink").hidden=true;
-          notice(msg,"Admin access verified. Reports are ready.","success");
-          const invitePanel=$("adminInvitePanel");
-          if(invitePanel)invitePanel.hidden=false;
-          await loadAdmin();
-          await loadVolunteers();
-          await loadFeedback();
-        }else{
-          notice(msg,"Staff access verified. Welcome to your Staff Dashboard.","success");
-          const loginCard=$("staffLoginCard");
-          if(loginCard)loginCard.hidden=true;
-          const staffDashboard=$("staffDashboard");
-          if(staffDashboard)staffDashboard.hidden=false;
-          await loadAdmin();
-        }
-        authorizedUserId=userId;
-        return true;
-      }catch(err){
-        authorizedUserId=null;
+    const promise=(async()=>{
+      const {data:staff,error}=await db.from("staff_users").select("role").eq("user_id",userId).maybeSingle();
+      if(error)throw error;
+      if(!staff){
         await db.auth.signOut();
-        notice(msg,err.message||"Could not verify staff access.","danger");
+        notice(msg,"Account signed in, but staff access has not been approved. Ask the GOVINTEL administrator to authorize this account.","warning");
         return false;
       }
-    })();
+      const role=staff.role==="admin"?"admin":"staff";
+      const onStaffPage=location.pathname.endsWith("/staff.html");
+      if(role==="staff"&&!onStaffPage){location.replace("staff.html");return true;}
+      if(role==="admin"&&onStaffPage){location.replace("admin.html");return true;}
 
-    try{return await authorizationInFlight;}
-    finally{authorizationInFlight=null;}
+      currentPortalRole=staff.role;
+      authorizedUserId=userId;
+      showWorkspace(role);
+      notice(msg,role==="admin"?"Admin access verified. Reports are ready.":"Staff access verified. Welcome to your Staff Dashboard.","success");
+
+      // Do not keep the login button or transition locked while dashboard data loads.
+      // Data requests run independently after the authenticated workspace is visible.
+      const tasks=role==="admin"
+        ? [loadAdmin(),loadVolunteers(),loadFeedback()]
+        : [loadAdmin()];
+      Promise.allSettled(tasks).then(results=>{
+        const failed=results.find(item=>item.status==="rejected");
+        if(failed)console.error("Dashboard data loading failed:",failed.reason);
+      });
+      return true;
+    })();
+    authorizationInFlight={userId,promise};
+    try{return await promise;}
+    catch(err){
+      authorizedUserId=null;
+      currentPortalRole=null;
+      await db.auth.signOut().catch(()=>{});
+      notice(msg,err?.message||"Could not verify staff access. Please try again.","danger");
+      return false;
+    }finally{
+      if(authorizationInFlight?.promise===promise)authorizationInFlight=null;
+    }
   }
 
   form.addEventListener("submit",async e=>{
     e.preventDefault();
-    if(!requireDb(msg))return;
+    if(!requireDb(msg)||!form.reportValidity())return;
     const email=emailInput.value.trim().toLowerCase();
     const password=passwordInput.value;
-    if(!form.reportValidity()||!email||password.length<6)return;
-    loginBtn.disabled=true;
-    const old=loginBtn.textContent;
-    loginBtn.textContent="Signing in…";
+    if(!email||password.length<6)return;
+    const attempt=++loginAttempt;
+    showLoginState(true);
+    notice(msg,"Checking your account securely…","info");
     try{
       const {data,error}=await db.auth.signInWithPassword({email,password});
       if(error)throw error;
-      await authorizeStaff(data.session);
+      const ok=await authorizeStaff(data.session);
+      if(!ok&&attempt===loginAttempt&&msg?.textContent?.includes("Checking your account")) {
+        notice(msg,"Sign-in could not be completed. Please try again.","warning");
+      }
     }catch(err){
-      notice(msg,err.message||"Email/password sign-in failed.","danger");
+      if(attempt===loginAttempt)notice(msg,err?.message||"Email/password sign-in failed. Please try again.","danger");
     }finally{
-      loginBtn.disabled=false;
-      loginBtn.textContent=old;
+      if(attempt===loginAttempt)showLoginState(false);
     }
   });
 
   $("logoutBtn")?.addEventListener("click",async()=>{
+    loginAttempt++;
+    showLoginState(false);
     if(db)await db.auth.signOut();
     authorizedUserId=null;
+    currentPortalRole=null;
     emailInput.value="";
     passwordInput.value="";
     notice(msg,"Signed out. Login fields cleared.","info");
     if($("adminWorkspace"))$("adminWorkspace").hidden=true;
     if($("adminTopbar"))$("adminTopbar").hidden=true;
+    if($("staffDashboard"))$("staffDashboard").hidden=true;
     if($("staffLoginCard"))$("staffLoginCard").hidden=false;
     if($("adminNavLink"))$("adminNavLink").hidden=false;
     if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
@@ -304,21 +330,26 @@ function initAdmin() {
     finally{button.disabled=false;button.innerHTML=old;}
   });
 
-  db?.auth.getSession().then(({data})=>{
+  // Restore an existing session once. Supabase auth callbacks stay synchronous;
+  // SIGNED_IN events are ignored here because the submit handler owns that flow.
+  db?.auth.getSession().then(({data,error})=>{
+    if(error)throw error;
     if(data?.session)authorizeStaff(data.session);
+  }).catch(err=>{
+    console.error("Admin session restore failed:",err);
+    notice(msg,"Could not restore your session. Please sign in again.","warning");
   });
-  // Both initial session restore and the login submit can overlap on mobile.
-  // A single in-flight authorization prevents duplicate dashboard transitions.
-  db?.auth.onAuthStateChange((event)=>{
-    if(event==="SIGNED_OUT"){
-      currentPortalRole=null;
-      authorizedUserId=null;
-      if($("adminWorkspace"))$("adminWorkspace").hidden=true;
-      if($("adminTopbar"))$("adminTopbar").hidden=true;
-      if($("staffLoginCard"))$("staffLoginCard").hidden=false;
-      if($("adminNavLink"))$("adminNavLink").hidden=false;
-      if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
-    }
+  db?.auth.onAuthStateChange(event=>{
+    if(event!=="SIGNED_OUT")return;
+    currentPortalRole=null;
+    authorizedUserId=null;
+    authorizationInFlight=null;
+    if($("adminWorkspace"))$("adminWorkspace").hidden=true;
+    if($("adminTopbar"))$("adminTopbar").hidden=true;
+    if($("staffDashboard"))$("staffDashboard").hidden=true;
+    if($("staffLoginCard"))$("staffLoginCard").hidden=false;
+    if($("adminNavLink"))$("adminNavLink").hidden=false;
+    if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
   });
 }
 async function loadVolunteers() {
