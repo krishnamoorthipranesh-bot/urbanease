@@ -273,8 +273,9 @@ function initAdmin() {
     finally{button.disabled=false;button.innerHTML=old;}
   });
   db?.auth.getSession().then(({data})=>{if(data?.session)authorizeStaff(data.session);});
-  db?.auth.onAuthStateChange((event,session)=>{
-    if(event==="SIGNED_IN"&&session)authorizeStaff(session);
+  // signInWithPassword() performs authorization once; SIGNED_IN fires before its promise resolves.
+  // Removing the duplicate handler prevents competing admin UI loads and redirect flicker.
+  db?.auth.onAuthStateChange((event)=>{
     if(event==="SIGNED_OUT"){currentPortalRole=null;if($("adminWorkspace"))$("adminWorkspace").hidden=true;if($("adminTopbar"))$("adminTopbar").hidden=true;if($("staffLoginCard"))$("staffLoginCard").hidden=false;if($("adminNavLink"))$("adminNavLink").hidden=false;if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";}
   });
 }
