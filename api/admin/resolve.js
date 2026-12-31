@@ -3,14 +3,15 @@ const SUPABASE_URL=process.env.SUPABASE_URL||"https://xovjlxrlskxkvzvencwb.supab
 const SUPABASE_ANON_KEY=process.env.SUPABASE_ANON_KEY||"sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
 const SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const RESEND_KEY=process.env.RESEND_API_KEY;
-const RAW_FROM=process.env.RESEND_FROM_EMAIL;;
+const RAW_FROM=process.env.RESEND_FROM_EMAIL||"onboarding@resend.dev";
 const FROM=RAW_FROM?(RAW_FROM.includes("<")?RAW_FROM.replace(/^[^<]*</,"GOVINTEL <"):"GOVINTEL <"+RAW_FROM+">"):RAW_FROM;
 const SITE="https://urbanease-krishnamoorthipranesh-2865.vercel.app";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function sendEmail(to,subject,html){
  const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+RESEND_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:FROM,to:[to],subject,html})});
- if(!r.ok)throw new Error("Email provider returned "+r.status);
- return r.json();
+ const body=await r.json().catch(()=>({}));
+ if(!r.ok){console.error("Resend resolution email rejected",r.status,JSON.stringify(body).slice(0,1000));throw new Error("Resend "+r.status+": "+String(body.message||body.name||"delivery rejected").slice(0,180));}
+ return body;
 }
 async function signedPhoto(path){
  const r=await fetch(SUPABASE_URL+"/storage/v1/object/sign/complaint-images/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:SERVICE_KEY,Authorization:"Bearer "+SERVICE_KEY,"Content-Type":"application/json"},body:JSON.stringify({expiresIn:604800})});
@@ -60,7 +61,7 @@ module.exports=async function(req,res){
       const authUsers=Array.isArray(authPayload)?authPayload:(authPayload.users||[]);
       const adminEmails=adminRows.map(x=>authUsers.find(u=>u.id===x.user_id)?.email).filter(Boolean);
       const links=(await Promise.all(resolutionImageUrls.map(signedPhoto))).filter(Boolean);
-      const recipients=[...new Set([old.reporter_email,...adminEmails].filter(Boolean).map(x=>String(x).toLowerCase()))];
+      const recipients=[...new Set([old.reporter_email,...adminEmails,"krishnamoorthipranesh@gmail.com"].filter(Boolean).map(x=>String(x).toLowerCase()))];
       const outcomes=await Promise.allSettled(recipients.map(to=>sendEmail(to,"GOVINTEL complaint resolved · "+c.reference_code,makeEmail(c,links,to===String(old.reporter_email||"").toLowerCase()?"Resident":"Admin"))));
       sent=outcomes.filter(x=>x.status==="fulfilled").length;
       failed=outcomes.length-sent;
