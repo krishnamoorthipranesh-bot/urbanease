@@ -160,7 +160,7 @@ function initVolunteer() {
     const area=$("volArea")?.value.trim()||"";
     const message=interest?.value.trim()||"";
     if(fullName.length<2||fullName.length>120){notice(msg,"Enter a name between 2 and 120 characters.","warning");return;}
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254){notice(msg,"Enter a valid email address.","warning");return;}
+    if(email.length>254||!$("volEmail").checkValidity()){notice(msg,"Enter a valid email address (for example, name@example.com).","warning");return;}
     if(!/^[+0-9() .-]{7,20}$/.test(phone)){notice(msg,"Enter a valid contact number.","warning");return;}
     if(area.length>160||message.length>1000){notice(msg,"Please check the area and interest details.","warning");return;}
     const btn=form.querySelector('[type="submit"]');
