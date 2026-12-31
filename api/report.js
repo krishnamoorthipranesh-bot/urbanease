@@ -1,8 +1,7 @@
 // Public complaint intake. Persist the complaint first; email delivery must never block submission.
 const U = process.env.SUPABASE_URL || "https://xovjlxrlskxkvzvencwb.supabase.co";
 const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const R = process.env.RESEND_API_KEY;
-const F = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
+const { sendMail } = require("./_mail");
 const SITE = "https://urbanease-flax.vercel.app";
 
 function escapeHtml(value) {
@@ -74,7 +73,7 @@ module.exports = async function (req, res) {
     }
 
     const complaint = rows[0];
-    if (!R || !F) {
+    if ((!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) && !process.env.RESEND_API_KEY) {
       console.error("Complaint saved but Admin email settings are incomplete.");
       return res.status(201).json({
         ok: true,
@@ -98,7 +97,7 @@ module.exports = async function (req, res) {
         const user = users.find(function (item) { return item.id === admin.user_id; });
         return user && user.email;
       }).filter(validEmail);
-      recipients.push("krishnamoorthipranesh@gmail.com");
+      recipients.push(reporterEmail, "krishnamoorthipranesh@gmail.com");
       recipients = Array.from(new Set(recipients.map(function (email) { return email.toLowerCase(); })));
     } catch (lookupError) {
       console.error("Admin recipient lookup failed", lookupError);
@@ -114,53 +113,11 @@ module.exports = async function (req, res) {
       });
     }
 
-    const from = F.includes("<") ? F : "GOVINTEL <" + F + ">";
-    const fields = [
-      ["Reference", complaint.reference_code],
-      ["Department", complaint.category],
-      ["Priority", complaint.priority],
-      ["Title", complaint.title],
-      ["Description", complaint.description],
-      ["Location", complaint.location],
-      ["Ward", complaint.ward || "Not provided"],
-      ["Landmark", complaint.landmark || "Not provided"],
-      ["Reporter email", complaint.reporter_email],
-      ["Contact phone", complaint.contact_phone || "Not provided"],
-      ["Submitted", new Date(complaint.created_at).toLocaleString("en-IN")]
-    ];
-    const tableRows = fields.map(function (field) {
-      return "<tr><td style='padding:9px;border-bottom:1px solid #e7edf0;color:#607080;width:130px;vertical-align:top'>" +
-        escapeHtml(field[0]) + "</td><td style='padding:9px;border-bottom:1px solid #e7edf0;white-space:pre-wrap'>" +
-        escapeHtml(field[1]) + "</td></tr>";
-    }).join("");
-    const html = "<div style='font-family:Arial,sans-serif;background:#f2f6f8;padding:24px;color:#203044'>" +
-      "<div style='max-width:680px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #dce5e9'>" +
-      "<header style='background:#173b61;color:#fff;padding:22px'><b>GOVINTEL · NEW COMPLAINT</b>" +
-      "<h2 style='margin:10px 0 0'>A new civic report was submitted</h2></header><main style='padding:24px'>" +
-      "<p>A new complaint requires Admin review.</p><table style='width:100%;border-collapse:collapse'>" + tableRows +
-      "</table><p style='margin-top:24px'><a href='" + SITE + "/admin.html?complaint=" +
-      encodeURIComponent(complaint.id) + "' style='display:inline-block;background:#176b50;color:white;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold'>View Complaint in Admin Dashboard</a></p>" +
-      "<small style='color:#6b7883'>Automated GOVINTEL notification. This is not an official government communication.</small>" +
-      "</main></div></div>";
-
+    const adminHtml = html;
+    const reporterHtml = "<div style='font-family:Arial,sans-serif;background:#f2f6f8;padding:24px;color:#203044'><div style='max-width:680px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #dce5e9'><header style='background:#173b61;color:#fff;padding:22px'><b>GOVINTEL · REPORT RECEIVED</b><h2 style='margin:10px 0 0'>Your report was submitted successfully</h2></header><main style='padding:24px'><p>We have received your report and it is awaiting review.</p><p><b>Reference:</b> " + escapeHtml(complaint.reference_code) + "</p><p><b>Issue:</b> " + escapeHtml(complaint.title) + "</p><p><b>Location:</b> " + escapeHtml(complaint.location) + "</p><p>You will receive another email when its status changes.</p><p><a href='" + SITE + "/track.html'>Track your report</a></p><small>This is an automated GOVINTEL notification, not an official government communication.</small></main></div></div>";
     const outcomes = await Promise.allSettled(recipients.map(function (to) {
-      return fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + R, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: from,
-          to: [to],
-          subject: "GOVINTEL · New complaint " + complaint.reference_code,
-          html: html
-        })
-      }).then(async function (response) {
-        const providerBody = await response.json().catch(function () { return {}; });
-        if (!response.ok) {
-          console.error("Resend report email rejected", response.status, JSON.stringify(providerBody).slice(0, 1000));
-          throw new Error("Resend " + response.status + ": " + String(providerBody.message || providerBody.name || "delivery rejected").slice(0, 180));
-        }
-        return providerBody;
-      });
+      const isReporter = to.toLowerCase() === reporterEmail;
+      return sendMail(to, isReporter ? "GOVINTEL · Report received " + complaint.reference_code : "GOVINTEL · New complaint " + complaint.reference_code, isReporter ? reporterHtml : adminHtml);
     }));
     const failed = outcomes.filter(function (outcome) { return outcome.status === "rejected"; }).length;
     if (failed) console.error("Admin notification delivery failures", failed, "of", recipients.length);
