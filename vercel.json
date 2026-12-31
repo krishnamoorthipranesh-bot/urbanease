@@ -1,4 +1,11 @@
 {
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "schedules": {
+    "complaint-escalation": {
+      "path": "/api/cron/escalate",
+      "schedule": "*/15 * * * *",
+      "requestMethod": "GET"
+    }
+  }
 }
