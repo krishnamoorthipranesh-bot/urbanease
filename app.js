@@ -381,16 +381,21 @@ function initDashboard(){
 }
 async function loadDashboard(){
   const body=$("dashboardRows");if(!body)return;
-  $("totalComplaints").textContent="1,247";
-  $("pendingComplaints").textContent="89";
-  $("progressComplaints").textContent="156";
-  $("resolvedComplaints").textContent="1,002";
-  const rows=[
-    {id:"CC2025001",type:"Potholes",location:"Main Street, Ward 12",priority:"High",status:"In Progress",date:"Jan 15, 2025"},
-    {id:"CC2025002",type:"Street Light",location:"Near Government Hospital, Ward 8",priority:"Medium",status:"Resolved",date:"Jan 14, 2025"},
-    {id:"CC2025003",type:"Garbage",location:"Fish Market, Ward 5",priority:"Low",status:"—",date:"—"}
-  ];
-  body.innerHTML=rows.map(r=>'<tr><td><strong>'+safe(r.id)+'</strong></td><td>'+safe(r.type)+'</td><td>'+safe(r.location)+'</td><td>'+priorityBadge(r.priority)+'</td><td>'+safe(r.status)+'</td><td>'+safe(r.date)+'</td><td></td></tr>').join("");
+  $("totalComplaints").textContent="—";
+  $("pendingComplaints").textContent="—";
+  $("progressComplaints").textContent="—";
+  $("resolvedComplaints").textContent="—";
+  body.innerHTML='<div class="recent-complaint-empty">Loading recent complaints…</div>';
+  try{
+    const response=await fetch("/api/recent-complaints",{headers:{"Accept":"application/json"},cache:"no-store"});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"Recent complaints could not be loaded.");
+    const rows=Array.isArray(result.complaints)?result.complaints:[];
+    if(!rows.length){body.innerHTML='<div class="recent-complaint-empty">No complaints have been submitted yet.</div>';return;}
+    body.innerHTML=rows.map(item=>'<article class="recent-complaint-item"><div class="recent-complaint-copy"><h3>'+safe(item.title||"Complaint")+'</h3><p><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span>'+safe(item.location||"Location not provided")+'</span></p></div></article>').join("");
+  }catch(error){
+    body.innerHTML='<div class="recent-complaint-empty">'+safe(error.message||"Recent complaints could not be loaded.")+'</div>';
+  }
 }
 function initFeedback(){
   const form=$("feedbackForm");if(!form)return;
