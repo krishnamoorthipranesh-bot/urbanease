@@ -24,13 +24,13 @@ module.exports=async function(req,res){
   const membership=await fetch(U+"/rest/v1/staff_users?select=role&user_id=eq."+encodeURIComponent(caller.id),{headers}),members=await membership.json();
   if(!membership.ok||!members.some(m=>["admin","staff"].includes(m.role)))return res.status(403).json({error:"Authorised Officer access required."});
   const {complaintId,status,staffNote}=req.body||{};
-  if(!/^[0-9a-f-]{36}$/i.test(String(complaintId||""))||!["in_progress","rejected"].includes(status)||(staffNote!==null&&staffNote!==undefined&&typeof staffNote!=="string)||(typeof staffNote==="string"&&staffNote.trim().length>(status==="rejected"?1500:1000))||(status==="rejected"&&(typeof staffNote!=="string"||staffNote.trim().length<5)))return res.status(400).json({error:"A valid status and required rejection reason are needed."});
+  if(!/^[0-9a-f-]{36}$/i.test(String(complaintId||""))||!["submitted","in_progress","rejected"].includes(status)||(staffNote!==null&&staffNote!==undefined&&typeof staffNote!=="string)||(typeof staffNote==="string"&&staffNote.trim().length>(status==="rejected"?1500:1000))||(status==="rejected"&&(typeof staffNote!=="string"||staffNote.trim().length<5)))return res.status(400).json({error:"A valid status and required rejection reason are needed."});
   const lookup=await fetch(U+"/rest/v1/complaints?select=id,reference_code,title,category,location,reporter_email,status&id=eq."+encodeURIComponent(complaintId),{headers}),found=await lookup.json();
   if(!lookup.ok||!found.length)return res.status(404).json({error:"Complaint not found."});
   const old=found[0];
-  if(old.status===status)return res.status(409).json({error:"This complaint already has that status."});
+  if(old.status===status)return res.status(200).json({ok:true,status:old.status,unchanged:true,sent:0,failed:0,warning:null});
   const update=await fetch(U+"/rest/v1/complaints?id=eq."+encodeURIComponent(complaintId),{method:"PATCH",headers:{...headers,Prefer:"return=representation"},body:JSON.stringify({status,staff_note:typeof staffNote==="string"&&staffNote.trim()?staffNote.trim():null,updated_at:new Date().toISOString()})}),updated=await update.json();
-  if(!update.ok||!updated.length)return res.status(502).json({error:"Could not save the status update."});
+  if(!update.ok||!updated.length){console.error("GOVINTEL status PATCH failed",update.status,JSON.stringify(updated).slice(0,1200));return res.status(502).json({error:"Database could not save this status. Please refresh the Admin page and try again.",databaseStatus:update.status});}
   const c=updated[0];
   let sent=0,failed=0,warning=null;
   if(!K||!R||!F){
