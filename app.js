@@ -161,16 +161,26 @@ function initAdmin() {
   async function authorizeStaff(session) {
     if(!session?.user)return false;
     try {
-      const {data:staff,error}=await db.from("staff_users").select("user_id").eq("user_id",session.user.id).maybeSingle();
+      const {data:staff,error}=await db.from("staff_users").select("role").eq("user_id",session.user.id).maybeSingle();
       if(error)throw error;
       if(!staff){
         await db.auth.signOut();
         notice(msg,"Account created or signed in, but staff access has not been approved. Ask the GOVINTEL administrator to authorize this account.", "warning");
         return false;
       }
-      notice(msg,"Admin access verified. Reports are ready.","success");
-      const invitePanel=$("adminInvitePanel"); if(invitePanel) invitePanel.hidden=false;
-      await loadAdmin();
+      const role=staff.role==="admin"?"admin":"staff";
+      const onStaffPage=location.pathname.endsWith("/staff.html");
+      if(role==="staff"&&!onStaffPage){location.replace("staff.html");return true;}
+      if(role==="admin"&&onStaffPage){location.replace("admin.html");return true;}
+      if(role==="admin"){
+        notice(msg,"Admin access verified. Reports are ready.","success");
+        const invitePanel=$("adminInvitePanel"); if(invitePanel) invitePanel.hidden=false;
+        await loadAdmin();
+      }else{
+        notice(msg,"Staff access verified. Welcome to your Staff Dashboard.","success");
+        const loginCard=$("staffLoginCard"); if(loginCard) loginCard.hidden=true;
+        const staffDashboard=$("staffDashboard"); if(staffDashboard) staffDashboard.hidden=false;
+      }
       return true;
     } catch(err) {
       await db.auth.signOut();
