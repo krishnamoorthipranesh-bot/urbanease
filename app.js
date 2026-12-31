@@ -307,7 +307,6 @@ function initAdmin() {
     if($("adminTopbar"))$("adminTopbar").hidden=true;
     if($("staffDashboard"))$("staffDashboard").hidden=true;
     document.body.classList.add("admin-login-view");
-    document.body.classList.add("admin-login-view");
     if($("staffLoginCard"))$("staffLoginCard").hidden=false;
     if($("adminNavLink"))$("adminNavLink").hidden=false;
     if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
@@ -351,6 +350,7 @@ function initAdmin() {
     if($("adminWorkspace"))$("adminWorkspace").hidden=true;
     if($("adminTopbar"))$("adminTopbar").hidden=true;
     if($("staffDashboard"))$("staffDashboard").hidden=true;
+    document.body.classList.add("admin-login-view");
     if($("staffLoginCard"))$("staffLoginCard").hidden=false;
     if($("adminNavLink"))$("adminNavLink").hidden=false;
     if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
