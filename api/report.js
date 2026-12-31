@@ -2,6 +2,7 @@
 const U = process.env.SUPABASE_URL || "https://xovjlxrlskxkvzvencwb.supabase.co";
 const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const { sendMail } = require("./_mail");
+const { renderEmail } = require("./_email-template");
 const SITE = "https://urbanease-flax.vercel.app";
 
 function escapeHtml(value) {
@@ -113,8 +114,24 @@ module.exports = async function (req, res) {
       });
     }
 
-    const adminHtml = "<div style='font-family:Arial,sans-serif;background:#f2f6f8;padding:24px;color:#203044'><div style='max-width:680px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #dce5e9'><header style='background:#173b61;color:#fff;padding:22px'><b>GOVINTEL · ADMIN ALERT</b><h2 style='margin:10px 0 0'>New public complaint received</h2></header><main style='padding:24px'><p>A new complaint has been submitted and is awaiting Admin review.</p><p><b>Reference:</b> " + escapeHtml(complaint.reference_code) + "</p><p><b>Category:</b> " + escapeHtml(complaint.category) + "</p><p><b>Priority:</b> " + escapeHtml(complaint.priority) + "</p><p><b>Issue:</b> " + escapeHtml(complaint.title) + "</p><p><b>Description:</b><br>" + escapeHtml(complaint.description) + "</p><p><b>Location:</b> " + escapeHtml(complaint.location) + "</p><p><b>Reporter email:</b> " + escapeHtml(complaint.reporter_email) + "</p><p><a href='" + SITE + "/admin.html'>Open Admin Dashboard</a></p><small>This is an automated GOVINTEL notification, not an official government communication.</small></main></div></div>";
-    const reporterHtml = "<div style='font-family:Arial,sans-serif;background:#f2f6f8;padding:24px;color:#203044'><div style='max-width:680px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #dce5e9'><header style='background:#173b61;color:#fff;padding:22px'><b>GOVINTEL · REPORT RECEIVED</b><h2 style='margin:10px 0 0'>Your report was submitted successfully</h2></header><main style='padding:24px'><p>We have received your report and it is awaiting review.</p><p><b>Reference:</b> " + escapeHtml(complaint.reference_code) + "</p><p><b>Issue:</b> " + escapeHtml(complaint.title) + "</p><p><b>Location:</b> " + escapeHtml(complaint.location) + "</p><p>You will receive another email when its status changes.</p><p><a href='" + SITE + "/track.html'>Track your report</a></p><small>This is an automated GOVINTEL notification, not an official government communication.</small></main></div></div>";
+    const commonDetails = [["Reference", complaint.reference_code], ["Category", complaint.category], ["Priority", complaint.priority], ["Issue", complaint.title], ["Description", complaint.description], ["Location", complaint.location]];
+    const adminHtml = renderEmail({
+      title: "New complaint received",
+      subtitle: "A public report is awaiting Admin review",
+      intro: "A new complaint has been submitted through the GOVINTEL civic-service portal. Please review the information below.",
+      details: commonDetails.concat([["Reporter email", complaint.reporter_email]]),
+      ctaLabel: "Open Admin Dashboard",
+      ctaUrl: SITE + "/admin.html"
+    });
+    const reporterHtml = renderEmail({
+      title: "Your report was received",
+      subtitle: "Complaint submission confirmation",
+      intro: "Thank you for submitting your report. Your complaint has been safely recorded and is awaiting review. You will receive another email when its status changes.",
+      details: [["Reference", complaint.reference_code], ["Issue", complaint.title], ["Location", complaint.location], ["Current status", "Submitted"]],
+      status: "SUBMITTED",
+      ctaLabel: "Track your report",
+      ctaUrl: SITE + "/track.html"
+    });
     const outcomes = await Promise.allSettled(recipients.map(function (to) {
       const isReporter = to.toLowerCase() === reporterEmail;
       return sendMail(to, isReporter ? "GOVINTEL · Report received " + complaint.reference_code : "GOVINTEL · New complaint " + complaint.reference_code, isReporter ? reporterHtml : adminHtml);
