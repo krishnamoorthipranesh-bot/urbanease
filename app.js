@@ -28,7 +28,7 @@ function setupShell() {
     <div class="collapse navbar-collapse" id="mainNav">
       <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
         <a class="nav-link" href="index.html">Home</a><a class="nav-link" href="dashboard.html">Dashboard</a><a class="nav-link" href="report.html">Report Issue</a>
-        <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="awareness.html">Awareness</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" href="admin.html">Admin Login</a>
+        <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="awareness.html">Awareness</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" id="adminNavLink" href="admin.html">Admin Login</a>
       </div>
     </div></div></nav>`;
   const foot = $("footer");
@@ -209,7 +209,7 @@ function initAdmin() {
       if(role==="staff"&&!onStaffPage){location.replace("staff.html");return true;}
       if(role==="admin"&&onStaffPage){location.replace("admin.html");return true;}
       if(role==="admin"){
-        notice(msg,"Admin access verified. Reports are ready.","success");
+        $("staffLoginCard").hidden=true;$("adminWorkspace").hidden=false;$("adminTopbar").hidden=false;if($("adminNavLink"))$("adminNavLink").hidden=true;notice(msg,"Admin access verified. Reports are ready.","success");
         const invitePanel=$("adminInvitePanel"); if(invitePanel) invitePanel.hidden=false;
         await loadAdmin();
         await loadVolunteers();
@@ -251,7 +251,7 @@ function initAdmin() {
     if(db)await db.auth.signOut();
     emailInput.value="";passwordInput.value="";
     notice(msg,"Signed out. Login fields cleared.","info");
-    if($("adminInvitePanel"))$("adminInvitePanel").hidden=true;
+    if($("adminWorkspace"))$("adminWorkspace").hidden=true;if($("adminTopbar"))$("adminTopbar").hidden=true;if($("staffLoginCard"))$("staffLoginCard").hidden=false;if($("adminNavLink"))$("adminNavLink").hidden=false;
     if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
   });
   const inviteForm=$("adminInviteForm");
@@ -275,7 +275,7 @@ function initAdmin() {
   db?.auth.getSession().then(({data})=>{if(data?.session)authorizeStaff(data.session);});
   db?.auth.onAuthStateChange((event,session)=>{
     if(event==="SIGNED_IN"&&session)authorizeStaff(session);
-    if(event==="SIGNED_OUT"){currentPortalRole=null;if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";}
+    if(event==="SIGNED_OUT"){currentPortalRole=null;if($("adminWorkspace"))$("adminWorkspace").hidden=true;if($("adminTopbar"))$("adminTopbar").hidden=true;if($("staffLoginCard"))$("staffLoginCard").hidden=false;if($("adminNavLink"))$("adminNavLink").hidden=false;if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";}
   });
 }
 async function loadVolunteers() {
