@@ -386,3 +386,42 @@ body.home-page .home-section{
 #adminWorkspace[hidden],#adminTopbar[hidden],#staffLoginCard[hidden]{display:none!important}
 @media(min-width:992px){.admin-section-tab{flex:1 0 0}}
 @media(max-width:767.98px){.admin-section-tab{flex:0 0 145px;min-height:58px}.admin-section-track{padding-bottom:5px}.admin-section-slider{margin-left:-3px;margin-right:-3px}}
+
+
+/* Admin Volunteers: compact, aligned registration list */
+#pane-volunteers .admin-list-shell{padding:clamp(16px,2.2vw,24px)}
+#pane-volunteers .table-responsive{padding:6px;overflow-x:auto}
+#pane-volunteers .table{width:100%;min-width:760px;table-layout:fixed}
+#pane-volunteers .table th,
+#pane-volunteers .table td{padding:11px 10px;vertical-align:middle;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#pane-volunteers .table th{font-size:.73rem;letter-spacing:.045em;text-transform:uppercase;color:#61728a;background:#f5f8fc;border-bottom:1px solid #e2e8f0}
+#pane-volunteers .table th:nth-child(1){width:17%}
+#pane-volunteers .table th:nth-child(2){width:22%}
+#pane-volunteers .table th:nth-child(3){width:16%}
+#pane-volunteers .table th:nth-child(4){width:14%}
+#pane-volunteers .table th:nth-child(5){width:18%}
+#pane-volunteers .table th:nth-child(6){width:13%}
+#pane-volunteers .volunteer-row td{font-size:.86rem;color:#33445b;border-bottom:1px solid #edf1f6}
+#pane-volunteers .volunteer-row td:first-child strong{display:block;color:#1d3150;font-size:.9rem;font-weight:750}
+#pane-volunteers .volunteer-row td:nth-child(2){color:#315b88}
+#pane-volunteers .volunteer-row td:nth-child(3) .btn{padding:5px 8px;font-size:.76rem;white-space:nowrap}
+#pane-volunteers .volunteer-row:hover td{background:#f5f9ff}
+@media(max-width:767.98px){
+ #pane-volunteers .table-responsive{overflow:visible;padding:0;border:0;background:transparent;box-shadow:none}
+ #pane-volunteers .table,#pane-volunteers .table tbody{display:block;width:100%;min-width:0}
+ #pane-volunteers .table thead{display:none}
+ #pane-volunteers .volunteer-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin:0 0 11px;padding:8px;border:1px solid #dce5f2;border-radius:13px;background:#fff;box-shadow:0 6px 16px rgba(23,32,51,.055)}
+ #pane-volunteers .volunteer-row td{display:block;min-width:0;width:auto;padding:8px;border:0;font-size:.84rem;overflow-wrap:anywhere}
+ #pane-volunteers .volunteer-row td:before{display:block;margin-bottom:4px;color:#78869c;font-size:.65rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase}
+ #pane-volunteers .volunteer-row td:nth-child(1){grid-column:1/-1}
+ #pane-volunteers .volunteer-row td:nth-child(1):before{content:"Full name"}
+ #pane-volunteers .volunteer-row td:nth-child(2){grid-column:1/-1}
+ #pane-volunteers .volunteer-row td:nth-child(2):before{content:"Email address"}
+ #pane-volunteers .volunteer-row td:nth-child(3):before{content:"Contact number"}
+ #pane-volunteers .volunteer-row td:nth-child(4):before{content:"Area"}
+ #pane-volunteers .volunteer-row td:nth-child(5){grid-column:1/-1}
+ #pane-volunteers .volunteer-row td:nth-child(5):before{content:"How they can help"}
+ #pane-volunteers .volunteer-row td:nth-child(6){grid-column:1/-1}
+ #pane-volunteers .volunteer-row td:nth-child(6):before{content:"Registered"}
+ #pane-volunteers .volunteer-row td:nth-child(3) .btn{white-space:normal}
+}
