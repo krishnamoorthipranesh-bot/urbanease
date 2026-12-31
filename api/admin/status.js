@@ -20,8 +20,8 @@ module.exports=async function(req,res){
   const auth=await fetch(U+"/auth/v1/user",{headers:{apikey:A,Authorization:"Bearer "+token}});
   if(!auth.ok)return res.status(401).json({error:"Session expired. Sign in again."});
   const caller=await auth.json(),headers={apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"};
-  const membership=await fetch(U+"/rest/v1/staff_users?select=user_id&user_id=eq."+encodeURIComponent(caller.id),{headers}),members=await membership.json();
-  if(!membership.ok||!members.length)return res.status(403).json({error:"Admin permission required."});
+  const membership=await fetch(U+"/rest/v1/staff_users?select=role&user_id=eq."+encodeURIComponent(caller.id),{headers}),members=await membership.json();
+  if(!membership.ok||!members.some(m=>m.role==="admin"))return res.status(403).json({error:"Admin permission required."});
   const {complaintId,status,staffNote}=req.body||{};
   if(!/^[0-9a-f-]{36}$/i.test(String(complaintId||""))||!["in_progress","rejected"].includes(status)||(staffNote!==null&&staffNote!==undefined&&typeof staffNote!=="string)||(typeof staffNote==="string"&&staffNote.trim().length>(status==="rejected"?1500:1000))||(status==="rejected"&&(typeof staffNote!=="string"||staffNote.trim().length<5)))return res.status(400).json({error:"A valid status and required rejection reason are needed."});
   const lookup=await fetch(U+"/rest/v1/complaints?select=id,reference_code,title,category,location,reporter_email,status&id=eq."+encodeURIComponent(complaintId),{headers}),found=await lookup.json();
