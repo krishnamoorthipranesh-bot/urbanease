@@ -3,6 +3,7 @@ const SUPABASE_URL=process.env.SUPABASE_URL||"https://xovjlxrlskxkvzvencwb.supab
 const SUPABASE_ANON_KEY=process.env.SUPABASE_ANON_KEY||"sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
 const SERVICE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const { sendMail } = require("../_mail");
+const { renderEmail } = require("../_email-template");
 const SITE="https://urbanease-flax.vercel.app";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function signedPhoto(path){
@@ -12,9 +13,20 @@ async function signedPhoto(path){
  return j.signedURL?.startsWith("http")?j.signedURL:SUPABASE_URL+"/storage/v1"+j.signedURL;
 }
 function makeEmail(c,links,role){
- const rows=[["Reference",c.reference_code],["Issue",c.title],["Category",c.category],["Location",c.location],["Resolved on",new Date(c.resolved_at).toLocaleString("en-IN")]];
- const photos=links.length?'<h3 style="font-size:16px">Resolution evidence</h3>'+links.map((u,i)=>'<p><a href="'+esc(u)+'">View proof photo '+(i+1)+'</a></p>').join(""):"";
- return '<div style="margin:0;background:#f1f4f7;padding:26px 12px;font-family:Arial,sans-serif;color:#1d2b3a"><div style="max-width:660px;margin:auto;background:#fff;border:1px solid #dce3ea;border-radius:8px;overflow:hidden"><header style="background:#173b61;color:#fff;padding:24px 28px"><div style="font-size:12px;letter-spacing:2px;font-weight:bold">GOVINTEL · CIVIC SERVICE UPDATE</div><h1 style="font-size:23px;margin:12px 0 4px">Complaint resolved</h1><div style="font-size:13px;color:#dce8f4">Service status notification</div></header><main style="padding:26px 28px;line-height:1.6"><p>Dear '+(role==="Admin"?"Administrator":"Resident")+',</p><p>The complaint below has been marked <b style="color:#13764b">RESOLVED</b> by an authorised GOVINTEL administrator.</p><table style="width:100%;border-collapse:collapse;font-size:14px">'+rows.map(x=>'<tr><td style="padding:9px;border-bottom:1px solid #e6ebf0;color:#5d6c7b;width:125px">'+esc(x[0])+'</td><td style="padding:9px;border-bottom:1px solid #e6ebf0;font-weight:600">'+esc(x[1])+'</td></tr>').join("")+'</table><h3 style="font-size:16px">Resolution details</h3><p style="white-space:pre-wrap">'+esc(c.resolution_note)+'</p>'+photos+'<p><a href="'+SITE+'/track.html" style="display:inline-block;background:#173b61;color:#fff;text-decoration:none;padding:12px 18px;border-radius:5px">View complaint status</a></p><p>Thank you for helping improve the community.</p><p style="font-size:12px;color:#6e7d8c;border-top:1px solid #e6ebf0;padding-top:16px">This notification was sent by GOVINTEL and is not an official government communication.</p></main></div></div>';
+ return renderEmail({
+  title:"Complaint resolved",
+  subtitle:"Civic service resolution notification",
+  intro:"Dear "+(role==="Admin"?"Administrator":"Resident")+", this complaint has been marked as resolved by an authorised GOVINTEL portal user.",
+  status:"RESOLVED",
+  statusColor:"#e8f2ed",
+  statusTextColor:"#205b43",
+  details:[["Reference",c.reference_code],["Issue",c.title],["Category",c.category],["Location",c.location],["Resolved on",new Date(c.resolved_at).toLocaleString("en-IN")]],
+  noteTitle:"Resolution details",
+  note:c.resolution_note,
+  photos:links,
+  ctaLabel:"View complaint status",
+  ctaUrl:SITE+"/track.html"
+ });
 }
 module.exports=async function(req,res){
  res.setHeader("Cache-Control","no-store");
