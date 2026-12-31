@@ -209,7 +209,8 @@ function initAdmin() {
   }
 
   function showWorkspace(role) {
-    document.body.classList.remove("admin-login-view");
+    // Switch visibility first, then remove the login layout class. This prevents
+    // a frame where the login layout is removed while the login card is still visible.
     const loginCard=$("staffLoginCard");
     if(loginCard)loginCard.hidden=true;
     if($("adminNavLink"))$("adminNavLink").hidden=true;
@@ -220,6 +221,7 @@ function initAdmin() {
     }else{
       if($("staffDashboard"))$("staffDashboard").hidden=false;
     }
+    document.body.classList.remove("admin-login-view");
   }
 
   async function authorizeStaff(session) {
