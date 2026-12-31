@@ -2,6 +2,7 @@
 const SUPABASE_URL = "https://xovjlxrlskxkvzvencwb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
 const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
+let currentPortalRole = null;
 const $ = id => document.getElementById(id);
 const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => { switch (ch) { case "&": return "&amp;"; case "<": return "&lt;"; case ">": return "&gt;"; case '"': return "&quot;"; default: return "&#39;"; } });
 const PRIORITY_LEVELS = {
@@ -169,6 +170,7 @@ function initAdmin() {
         notice(msg,"Account created or signed in, but staff access has not been approved. Ask the GOVINTEL administrator to authorize this account.", "warning");
         return false;
       }
+      currentPortalRole=staff.role;
       const role=staff.role==="admin"?"admin":"staff";
       const onStaffPage=location.pathname.endsWith("/staff.html");
       if(role==="staff"&&!onStaffPage){location.replace("staff.html");return true;}
@@ -181,6 +183,7 @@ function initAdmin() {
         notice(msg,"Staff access verified. Welcome to your Staff Dashboard.","success");
         const loginCard=$("staffLoginCard"); if(loginCard) loginCard.hidden=true;
         const staffDashboard=$("staffDashboard"); if(staffDashboard) staffDashboard.hidden=false;
+        await loadAdmin();
       }
       return true;
     } catch(err) {
@@ -237,14 +240,14 @@ function initAdmin() {
   db?.auth.getSession().then(({data})=>{if(data?.session)authorizeStaff(data.session);});
   db?.auth.onAuthStateChange((event,session)=>{
     if(event==="SIGNED_IN"&&session)authorizeStaff(session);
-    if(event==="SIGNED_OUT"&&$("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";
+    if(event==="SIGNED_OUT"){currentPortalRole=null;if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";}
   });
 }
 async function loadAdmin() {
   const body=$("adminRows");if(!body||!db)return;
   const {data:{session}}=await db.auth.getSession();
   if(!session){body.innerHTML="<tr><td colspan='5'>Please sign in.</td></tr>";return;}
-  const {data,error}=await db.from("complaints").select("id,reference_code,title,category,priority,description,location,ward,landmark,contact_phone,reporter_email,status,staff_note,image_urls,resolution_note,resolution_image_urls,resolved_at,created_at,updated_at").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await db.from("complaints").select("id,reference_code,title,category,priority,description,location,ward,landmark,contact_phone,reporter_email,status,staff_note,image_urls,resolution_note,resolution_image_urls,resolved_at,created_at,updated_at,staff_viewed_at,escalated_at").order("created_at",{ascending:false}).limit(100);
   if(error){body.innerHTML=`<tr><td colspan="5">${safe(error.message)}</td></tr>`;return;}
   if(!data?.length){body.innerHTML="<tr><td colspan='5'>No reports submitted yet.</td></tr>";return;}
   const rendered=await Promise.all(data.map(async r=>{
@@ -258,20 +261,23 @@ async function loadAdmin() {
       if(link?.signedUrl)resolutionPhotos+=`<a class="detail-photo" href="${safe(link.signedUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-file-circle-check me-1"></i>View resolution proof</a>`;
     }
     const detailsId="detail-"+r.id;
-    return `<tr class="complaint-row"><td><strong>${safe(r.reference_code)}</strong><small class="d-block text-secondary">${safe(new Date(r.created_at).toLocaleDateString())}</small></td><td><strong>${safe(r.title)}</strong><small class="d-block text-secondary">${safe(r.category)} · ${priorityBadge(r.priority)}</small></td><td>${safe(r.location)}</td><td><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></td><td><button class="btn btn-sm btn-primary detail-toggle" type="button" data-target="${safe(detailsId)}"><i class="fa-solid fa-sliders me-1"></i>Details & update</button></td></tr>
+    return `<tr class="complaint-row"><td><strong>${safe(r.reference_code)}</strong><small class="d-block text-secondary">${safe(new Date(r.created_at).toLocaleDateString())}</small></td><td><strong>${safe(r.title)}</strong><small class="d-block text-secondary">${safe(r.category)} · ${priorityBadge(r.priority)}</small></td><td>${safe(r.location)}</td><td><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span>${r.escalated_at?'<span class="badge bg-danger ms-1">Escalated</span>':r.staff_viewed_at?'<span class="badge bg-success ms-1">Officer viewed</span>':'<span class="badge bg-warning text-dark ms-1">Awaiting officer</span>'}</td><td><button class="btn btn-sm btn-primary detail-toggle" type="button" data-id="${safe(r.id)}" data-target="${safe(detailsId)}"><i class="fa-solid fa-sliders me-1"></i>Details & update</button></td></tr>
     <tr class="detail-row" id="${safe(detailsId)}" hidden><td colspan="5"><div class="complaint-detail-panel">
       <div class="detail-heading"><div><span class="eyebrow">REPORT DETAILS</span><h3 class="h5 fw-bold mb-0">${safe(r.title)}</h3></div><span class="status ${safe(r.status)}">${safe(r.status.replace("_"," "))}</span></div>
       <p class="detail-description">${safe(r.description)}</p>
-      <div class="detail-grid"><div><small>Category</small><b>${safe(r.category)}</b></div><div><small>Priority</small><b>${priorityBadge(r.priority)}</b></div><div><small>Location</small><b>${safe(r.location)}</b></div><div><small>Reporter email</small><b>${safe(r.reporter_email||"Not provided")}</b></div><div><small>Ward</small><b>${safe(r.ward||"Not provided")}</b></div><div><small>Landmark</small><b>${safe(r.landmark||"Not provided")}</b></div><div><small>Contact</small><b>${safe(r.contact_phone||"Not provided")}</b></div><div><small>Submitted</small><b>${safe(new Date(r.created_at).toLocaleString())}</b></div><div><small>Last updated</small><b>${safe(new Date(r.updated_at).toLocaleString())}</b></div></div>
+      <div class="detail-grid"><div><small>Category</small><b>${safe(r.category)}</b></div><div><small>Priority</small><b>${priorityBadge(r.priority)}</b></div><div><small>Location</small><b>${safe(r.location)}</b></div><div><small>Reporter email</small><b>${safe(r.reporter_email||"Not provided")}</b></div><div><small>Ward</small><b>${safe(r.ward||"Not provided")}</b></div><div><small>Landmark</small><b>${safe(r.landmark||"Not provided")}</b></div><div><small>Contact</small><b>${safe(r.contact_phone||"Not provided")}</b></div><div><small>Submitted</small><b>${safe(new Date(r.created_at).toLocaleString())}</b></div><div><small>Last updated</small><b>${safe(new Date(r.updated_at).toLocaleString())}</b></div><div><small>Normal Officer viewed</small><b>${r.staff_viewed_at?safe(new Date(r.staff_viewed_at).toLocaleString()):"Not yet viewed"}</b></div><div><small>Supreme Officer escalation</small><b>${r.escalated_at?safe(new Date(r.escalated_at).toLocaleString()):"Not escalated"}</b></div></div>
       ${photos?`<div class="detail-photos mt-3">${photos}</div>`:""}
       ${r.status==="resolved"?`<div class="staff-public-note mt-3"><strong>Resolution details</strong><p class="mb-2">${safe(r.resolution_note||"")}</p>${resolutionPhotos}</div>`:""}
       <div class="staff-update-box mt-3"><label class="form-label fw-semibold" for="note-${safe(r.id)}">Staff note / public update</label><div class="rejection-reason-wrap mt-3 p-3 rounded-3" id="reject-wrap-${safe(r.id)}" ${r.status!=="rejected"?"hidden":""} style="background:#fff3f1;border:1px solid #f0d2ce"><label class="form-label fw-semibold" for="reject-reason-${safe(r.id)}">Reason for rejection (required) *</label><textarea class="form-control" id="reject-reason-${safe(r.id)}" rows="3" maxlength="1500" placeholder="Explain clearly why this complaint is being rejected…">${r.status==="rejected"?safe(r.staff_note||""):""}</textarea><small class="field-hint">This explanation will be included in the email sent to the reporter.</small></div><textarea class="form-control staff-note" id="note-${safe(r.id)}" rows="3" maxlength="1000" placeholder="Write a clear update visible on the tracking page…">${safe(r.staff_note||"")}</textarea>${r.status!=="resolved"?`<div class="mt-3 p-3 rounded-3" style="background:#eef5f7"><label class="form-label fw-semibold" for="resolution-note-${safe(r.id)}">Resolution details (required to mark resolved)</label><textarea class="form-control" id="resolution-note-${safe(r.id)}" rows="3" maxlength="1500" placeholder="Describe the action taken to resolve this issue…">${safe(r.resolution_note||"")}</textarea><label class="form-label fw-semibold mt-3" for="resolution-photos-${safe(r.id)}">Resolution proof photos *</label><input class="form-control" id="resolution-photos-${safe(r.id)}" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="field-hint">Upload 1–3 JPG, PNG or WebP photos, 5 MB each.</small></div>`:""}<div class="d-flex flex-column flex-sm-row gap-2 mt-3 align-items-sm-end"><div class="flex-grow-1"><label class="form-label fw-semibold" for="status-${safe(r.id)}">Complaint status</label><select class="form-select status-select" id="status-${safe(r.id)}"><option value="submitted" ${r.status==="submitted"?"selected":""}>Submitted</option><option value="in_progress" ${r.status==="in_progress"?"selected":""}>In progress</option><option value="resolved" ${r.status==="resolved"?"selected":""}>Resolved</option><option value="rejected" ${r.status==="rejected"?"selected":""}>Rejected</option></select></div><button class="btn btn-primary save-complaint" type="button" data-id="${safe(r.id)}"><i class="fa-solid fa-floppy-disk me-2"></i>Save update</button></div></div>
     </div></td></tr>`;
   }));
   body.innerHTML=rendered.join("");
-  body.querySelectorAll(".detail-toggle").forEach(btn=>btn.addEventListener("click",()=>{
+  body.querySelectorAll(".detail-toggle").forEach(btn=>btn.addEventListener("click",async()=>{
     const row=$(btn.dataset.target);if(!row)return;row.hidden=!row.hidden;
     btn.innerHTML=row.hidden?'<i class="fa-solid fa-sliders me-1"></i>Details & update':'<i class="fa-solid fa-chevron-up me-1"></i>Close details';
+    if(!row.hidden&&currentPortalRole==="staff"){
+      try{const {data:{session}}=await db.auth.getSession();if(session?.access_token)await fetch("/api/admin/view",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({complaintId:btn.dataset.id})});}catch(e){console.warn("Could not record first officer review.",e);}
+    }
   }));
   body.querySelectorAll(".status-select").forEach(select=>select.addEventListener("change",()=>{
     const id=select.id.replace("status-","");
