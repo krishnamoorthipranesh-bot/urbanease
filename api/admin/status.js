@@ -14,7 +14,7 @@ function html(c,role){
 module.exports=async function(req,res){
  res.setHeader("Cache-Control","no-store");
  if(req.method!=="POST")return res.status(405).json({error:"Method not allowed."});
- if(!K||!R||!F)return res.status(503).json({error:"Email service is not configured. Add the required Resend settings in Vercel."});
+ 
  const token=(req.headers.authorization||"").startsWith("Bearer ")?req.headers.authorization.slice(7):"";
  if(!token)return res.status(401).json({error:"Sign in as an authorised Admin."});
  try{
@@ -29,14 +29,27 @@ module.exports=async function(req,res){
   if(!lookup.ok||!found.length)return res.status(404).json({error:"Complaint not found."});
   const old=found[0];
   if(old.status===status)return res.status(409).json({error:"This complaint already has that status."});
-  if(!old.reporter_email)return res.status(409).json({error:"Reporter email is missing; status was not changed."});
   const update=await fetch(U+"/rest/v1/complaints?id=eq."+encodeURIComponent(complaintId),{method:"PATCH",headers:{...headers,Prefer:"return=representation"},body:JSON.stringify({status,staff_note:typeof staffNote==="string"&&staffNote.trim()?staffNote.trim():null,updated_at:new Date().toISOString()})}),updated=await update.json();
   if(!update.ok||!updated.length)return res.status(502).json({error:"Could not save the status update."});
-  const c=updated[0],ar=await fetch(U+"/rest/v1/staff_users?select=user_id&role=eq.admin",{headers}),admins=ar.ok?await ar.json():[];
-  const ur=await fetch(U+"/auth/v1/admin/users?page=1&per_page=1000",{headers}),up=ur.ok?await ur.json():{},users=Array.isArray(up)?up:(up.users||[]);
-  const adminEmails=admins.map(x=>users.find(u=>u.id===x.user_id)?.email).filter(Boolean),recipients=[...new Set([old.reporter_email,...adminEmails].map(x=>String(x).toLowerCase()))];
-  const outcomes=await Promise.allSettled(recipients.map(to=>mail(to,"GOVINTEL "+(status==="rejected"?"complaint rejected":"complaint in progress")+" · "+c.reference_code,html(c,to===String(old.reporter_email).toLowerCase()?"Resident":"Admin"))));
-  const failed=outcomes.filter(x=>x.status==="rejected").length;
-  return res.status(failed?207:200).json({ok:true,sent:outcomes.length-failed,failed,warning:failed?"Status saved, but one or more emails failed. Check Resend delivery logs.":null});
+  const c=updated[0];
+  let sent=0,failed=0,warning=null;
+  if(!K||!R||!F){
+    warning="Status saved successfully, but email notifications are not configured.";
+  }else{
+    try{
+      const ar=await fetch(U+"/rest/v1/staff_users?select=user_id&role=eq.admin",{headers}),admins=ar.ok?await ar.json():[];
+      const ur=await fetch(U+"/auth/v1/admin/users?page=1&per_page=1000",{headers}),up=ur.ok?await ur.json():{},users=Array.isArray(up)?up:(up.users||[]);
+      const adminEmails=admins.map(x=>users.find(u=>u.id===x.user_id)?.email).filter(Boolean);
+      const recipients=[...new Set([old.reporter_email,...adminEmails].filter(Boolean).map(x=>String(x).toLowerCase()))];
+      if(!recipients.length)warning="Status saved successfully, but no notification email recipients were found.";
+      else{
+        const outcomes=await Promise.allSettled(recipients.map(to=>mail(to,"GOVINTEL "+(status==="rejected"?"complaint rejected":"complaint in progress")+" · "+c.reference_code,html(c,to===String(old.reporter_email||"").toLowerCase()?"Resident":"Admin"))));
+        sent=outcomes.filter(x=>x.status==="fulfilled").length;
+        failed=outcomes.length-sent;
+        if(failed)warning="Status saved successfully, but one or more notification emails could not be sent.";
+      }
+    }catch(emailError){warning="Status saved successfully, but notification email processing failed.";}
+  }
+  return res.status(200).json({ok:true,status:c.status,sent,failed,warning});
  }catch(error){return res.status(500).json({error:"Status update failed: "+String(error.message||"Unexpected error").slice(0,180)});}
 };
