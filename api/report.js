@@ -2,7 +2,7 @@
 const U = process.env.SUPABASE_URL || "https://xovjlxrlskxkvzvencwb.supabase.co";
 const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const R = process.env.RESEND_API_KEY;
-const F = process.env.RESEND_FROM_EMAIL;
+const F = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
 const SITE = "https://urbanease-flax.vercel.app";
 
 function escapeHtml(value) {
@@ -154,8 +154,12 @@ module.exports = async function (req, res) {
           html: html
         })
       }).then(async function (response) {
-        if (!response.ok) throw new Error("Resend " + response.status);
-        return response.json();
+        const providerBody = await response.json().catch(function () { return {}; });
+        if (!response.ok) {
+          console.error("Resend report email rejected", response.status, JSON.stringify(providerBody).slice(0, 1000));
+          throw new Error("Resend " + response.status + ": " + String(providerBody.message || providerBody.name || "delivery rejected").slice(0, 180));
+        }
+        return providerBody;
       });
     }));
     const failed = outcomes.filter(function (outcome) { return outcome.status === "rejected"; }).length;
