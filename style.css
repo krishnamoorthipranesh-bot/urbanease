@@ -425,3 +425,17 @@ body.home-page .home-section{
  #pane-volunteers .volunteer-row td:nth-child(6):before{content:"Registered"}
  #pane-volunteers .volunteer-row td:nth-child(3) .btn{white-space:normal}
 }
+
+/* Admin sign-in only: centered, spacious futuristic login presentation */
+body.admin-page:has(#staffLoginCard:not([hidden])) main.page-wrap{min-height:calc(100svh - 150px);display:flex;flex-direction:column;justify-content:center;padding-top:clamp(28px,6vh,72px)!important;padding-bottom:clamp(28px,6vh,72px)!important}
+body.admin-page:has(#staffLoginCard:not([hidden])) .page-banner{display:none}
+body.admin-page:has(#staffLoginCard:not([hidden])) #staffLoginCard{width:min(100%,500px);margin:0 auto!important;padding:clamp(26px,4vw,42px);border:1px solid rgba(117,157,211,.28);border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(241,247,255,.97));box-shadow:0 24px 70px rgba(20,43,87,.16),0 0 0 7px rgba(49,87,213,.035);text-align:left}
+body.admin-page:has(#staffLoginCard:not([hidden])) #staffLoginCard .staff-login-icon{width:72px;height:72px;margin:0 0 22px;border-radius:22px;background:linear-gradient(135deg,#172554,#3157d5 68%,#35c9d0);color:#fff;box-shadow:0 12px 26px rgba(49,87,213,.22)}
+body.admin-page:has(#staffLoginCard:not([hidden])) #staffLoginCard h2{font-size:clamp(1.55rem,3vw,1.9rem);letter-spacing:-.035em;margin-bottom:10px!important;color:#172554}
+body.admin-page:has(#staffLoginCard:not([hidden])) #staffLoginCard>p{line-height:1.75;margin-bottom:28px!important;max-width:390px}
+body.admin-page:has(#staffLoginCard:not([hidden])) #staffAuthForm .mb-3{margin-bottom:20px!important}
+body.admin-page:has(#staffLoginCard:not([hidden])) #staffAuthForm .form-label{display:block;margin-bottom:9px}
+body.admin-page:has(#staffLoginCard:not([hidden])) #staffAuthForm .form-control{min-height:54px;padding:14px 16px;border-radius:13px;background:#fff}
+body.admin-page:has(#staffLoginCard:not([hidden])) #staffLoginBtn{min-height:54px;margin-top:5px;border-radius:13px;letter-spacing:.01em;background:linear-gradient(110deg,#203b83,#3157d5 70%,#287f9c);border:0;box-shadow:0 10px 22px rgba(49,87,213,.2)}
+body.admin-page:has(#staffLoginCard:not([hidden])) #adminMessage{line-height:1.65}
+@media(max-width:575.98px){body.admin-page:has(#staffLoginCard:not([hidden])) main.page-wrap{min-height:calc(100svh - 110px)}body.admin-page:has(#staffLoginCard:not([hidden])) #staffLoginCard{border-radius:20px}}
