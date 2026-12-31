@@ -7,7 +7,7 @@ module.exports=async function(req,res){
   if(req.method!=="GET")return res.status(405).json({error:"Method not allowed."});
   if(!K)return res.status(503).json({error:"Complaint feed is not configured."});
   try{
-    const response=await fetch(U+"/rest/v1/complaints?select=title,location&order=created_at.desc&limit=8",{
+    const response=await fetch(U+"/rest/v1/complaints?select=title,location&order=created_at.desc&limit=10",{
       headers:{apikey:K,Authorization:"Bearer "+K,Accept:"application/json"}
     });
     const rows=await response.json().catch(()=>[]);
