@@ -317,7 +317,7 @@ function initAdmin() {
     e.preventDefault();
     const out=$("adminInviteMessage"),button=$("addAdminBtn");
     const email=$("newAdminEmail")?.value.trim().toLowerCase();
-    if(!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254){notice(out,"Enter a valid email address.","warning");return;}
+    if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254){notice(out,"Enter a valid email address.","warning");return;}
     const {data:{session}}=await db.auth.getSession();
     if(!session?.access_token){notice(out,"Please sign in again before adding an Admin.","warning");return;}
     button.disabled=true;
