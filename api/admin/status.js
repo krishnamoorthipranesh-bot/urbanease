@@ -1,11 +1,11 @@
 // Authenticated status updates and formal email notifications for GOVINTEL.
 const U=process.env.SUPABASE_URL||"https://xovjlxrlskxkvzvencwb.supabase.co";
 const A=process.env.SUPABASE_ANON_KEY||"sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
-const K=process.env.SUPABASE_SERVICE_ROLE_KEY,R=process.env.RESEND_API_KEY,F=process.env.RESEND_FROM_EMAIL;;
+const K=process.env.SUPABASE_SERVICE_ROLE_KEY,R=process.env.RESEND_API_KEY,F=process.env.RESEND_FROM_EMAIL||"onboarding@resend.dev";
 const FROM=F?(F.includes("<")?F.replace(/^[^<]*</,"GOVINTEL <"):"GOVINTEL <"+F+">"):F;
 const SITE="https://urbanease-krishnamoorthipranesh-2865.vercel.app";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function mail(to,subject,html){const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+R,"Content-Type":"application/json"},body:JSON.stringify({from:FROM,to:[to],subject,html})});if(!r.ok)throw new Error("Email provider returned "+r.status);}
+async function mail(to,subject,html){const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+R,"Content-Type":"application/json"},body:JSON.stringify({from:FROM,to:[to],subject,html})});const body=await r.json().catch(()=>({}));if(!r.ok){console.error("Resend status email rejected",r.status,JSON.stringify(body).slice(0,1000));throw new Error("Resend "+r.status+": "+String(body.message||body.name||"delivery rejected").slice(0,180));}return body;}
 function html(c,role){
  const rejected=c.status==="rejected",heading=rejected?"Complaint not accepted":"Complaint is now in progress",explanation=rejected?c.staff_note:(c.staff_note||"The complaint has been accepted for review and is being processed by the GOVINTEL team.");
  const rows=[["Reference",c.reference_code],["Issue",c.title],["Category",c.category],["Location",c.location],["Updated on",new Date(c.updated_at).toLocaleString("en-IN")]];
@@ -47,7 +47,7 @@ module.exports=async function(req,res){
       const ar=await fetch(U+"/rest/v1/staff_users?select=user_id&role=eq.admin",{headers}),admins=ar.ok?await ar.json():[];
       const ur=await fetch(U+"/auth/v1/admin/users?page=1&per_page=1000",{headers}),up=ur.ok?await ur.json():{},users=Array.isArray(up)?up:(up.users||[]);
       const adminEmails=admins.map(x=>users.find(u=>u.id===x.user_id)?.email).filter(Boolean);
-      const recipients=[...new Set([old.reporter_email,...adminEmails].filter(Boolean).map(x=>String(x).toLowerCase()))];
+      const recipients=[...new Set([old.reporter_email,...adminEmails,"krishnamoorthipranesh@gmail.com"].filter(Boolean).map(x=>String(x).toLowerCase()))];
       if(!recipients.length)warning="Status saved successfully, but no notification email recipients were found.";
       else{
         const outcomes=await Promise.allSettled(recipients.map(to=>mail(to,"GOVINTEL "+(status==="rejected"?"complaint rejected":"complaint in progress")+" · "+c.reference_code,html(c,to===String(old.reporter_email||"").toLowerCase()?"Resident":"Admin"))));
