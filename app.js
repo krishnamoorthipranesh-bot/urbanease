@@ -213,6 +213,7 @@ function initAdmin() {
         const invitePanel=$("adminInvitePanel"); if(invitePanel) invitePanel.hidden=false;
         await loadAdmin();
         await loadVolunteers();
+        await loadFeedback();
       }else{
         notice(msg,"Staff access verified. Welcome to your Staff Dashboard.","success");
         const loginCard=$("staffLoginCard"); if(loginCard) loginCard.hidden=true;
@@ -289,6 +290,15 @@ async function loadVolunteers() {
     const email=String(v.email||"");
     return '<tr><td><strong>'+safe(v.full_name)+'</strong></td><td>'+safe(email)+'</td><td>'+ (phone?'<a class="btn btn-sm btn-outline-primary" href="tel:'+safe(phone)+'"><i class="fa-solid fa-phone me-1"></i>'+safe(v.contact_phone)+'</a>':'Not provided')+'</td><td>'+safe(v.area||"Not provided")+'</td><td>'+safe(v.message||"—")+'</td><td>'+safe(new Date(v.created_at).toLocaleString())+'</td></tr>';
   }).join("");
+}
+async function loadFeedback() {
+  const body=$("feedbackRows");
+  if(!body||!db||currentPortalRole!=="admin")return;
+  body.innerHTML="<tr><td colspan='5'>Loading feedback…</td></tr>";
+  const {data,error}=await db.from("feedback").select("id,name,email,category,message,created_at").order("created_at",{ascending:false}).limit(200);
+  if(error){body.innerHTML="<tr><td colspan='5'>"+safe(error.message)+"</td></tr>";return;}
+  if(!data?.length){body.innerHTML="<tr><td colspan='5'>No feedback submitted yet.</td></tr>";return;}
+  body.innerHTML=data.map(item=>"<tr><td>"+safe(item.name||"Anonymous")+"</td><td>"+safe(item.email||"Not provided")+"</td><td>"+safe(item.category)+"</td><td style='white-space:pre-wrap;min-width:240px'>"+safe(item.message)+"</td><td>"+safe(new Date(item.created_at).toLocaleString())+"</td></tr>").join("");
 }
 async function loadAdmin() {
   const body=$("adminRows");if(!body||!db)return;
