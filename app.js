@@ -227,7 +227,12 @@ function initAdmin() {
     const userId=session.user.id;
     if(authorizedUserId===userId)return true;
     if(authorizationInFlight?.userId===userId)return authorizationInFlight.promise;
-    if(authorizationInFlight)return false;
+    if(authorizationInFlight){
+      const pendingAuthorization=authorizationInFlight;
+      try{await pendingAuthorization.promise;}catch{}
+      if(authorizedUserId===userId)return true;
+      if(authorizationInFlight)return false;
+    }
 
     const promise=(async()=>{
       const {data:staff,error}=await db.from("staff_users").select("role").eq("user_id",userId).maybeSingle();
@@ -273,6 +278,7 @@ function initAdmin() {
 
   form.addEventListener("submit",async e=>{
     e.preventDefault();
+    if(loginBtn?.disabled)return;
     if(!requireDb(msg)||!form.reportValidity())return;
     const email=emailInput.value.trim().toLowerCase();
     const password=passwordInput.value;
