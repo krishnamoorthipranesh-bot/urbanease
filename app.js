@@ -302,7 +302,7 @@ async function loadAdmin() {
         const result=await response.json().catch(()=>({}));
         if(!response.ok)throw new Error(result.error||"Could not complete the resolution.");
         notice($("adminMessage"),result.warning||"Complaint resolved. Email notifications sent to the reporter and all Admins.","success");
-      }else if(status==="in_progress"||status==="rejected"){
+      }else if(status==="submitted"||status==="in_progress"||status==="rejected"){
         const {data:{session}}=await db.auth.getSession();
         const response=await fetch("/api/admin/status",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({complaintId:id,status,staffNote:status==="rejected"?rejectionReason:note})});
         const result=await response.json().catch(()=>({}));
