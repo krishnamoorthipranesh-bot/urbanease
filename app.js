@@ -288,7 +288,7 @@ async function loadVolunteers() {
   body.innerHTML=data.map(v=>{
     const phone=String(v.contact_phone||"").replace(/[^+0-9]/g,"");
     const email=String(v.email||"");
-    return '<tr><td><strong>'+safe(v.full_name)+'</strong></td><td>'+safe(email)+'</td><td>'+ (phone?'<a class="btn btn-sm btn-outline-primary" href="tel:'+safe(phone)+'"><i class="fa-solid fa-phone me-1"></i>'+safe(v.contact_phone)+'</a>':'Not provided')+'</td><td>'+safe(v.area||"Not provided")+'</td><td>'+safe(v.message||"—")+'</td><td>'+safe(new Date(v.created_at).toLocaleString())+'</td></tr>';
+    return '<tr class="volunteer-row"><td><strong>'+safe(v.full_name)+'</strong></td><td>'+safe(email)+'</td><td>'+ (phone?'<a class="btn btn-sm btn-outline-primary" href="tel:'+safe(phone)+'"><i class="fa-solid fa-phone me-1"></i>'+safe(v.contact_phone)+'</a>':'Not provided')+'</td><td>'+safe(v.area||"Not provided")+'</td><td>'+safe(v.message||"—")+'</td><td>'+safe(new Date(v.created_at).toLocaleString())+'</td></tr>';
   }).join("");
 }
 async function loadFeedback() {
