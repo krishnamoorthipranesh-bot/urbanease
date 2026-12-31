@@ -3,12 +3,27 @@ const U=process.env.SUPABASE_URL||"https://xovjlxrlskxkvzvencwb.supabase.co";
 const A=process.env.SUPABASE_ANON_KEY||"sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
 const K=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const { sendMail } = require("../_mail");
+const { renderEmail } = require("../_email-template");
 const SITE="https://urbanease-flax.vercel.app";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function html(c,role){
- const rejected=c.status==="rejected",resolved=c.status==="resolved",submitted=c.status==="submitted",heading=rejected?"Complaint not accepted":resolved?"Complaint resolved":submitted?"Complaint submitted":"Complaint is now in progress",explanation=c.staff_note||(submitted?"Your complaint has been received.":resolved?"The complaint has been marked resolved.":"The complaint has been accepted for review and is being processed by the GOVINTEL team.");
- const rows=[["Reference",c.reference_code],["Issue",c.title],["Category",c.category],["Location",c.location],["Updated on",new Date(c.updated_at).toLocaleString("en-IN")]];
- return '<div style="margin:0;background:#eef2f6;padding:26px 12px;font-family:Arial,sans-serif;color:#203044"><div style="max-width:660px;margin:auto;background:#fff;border:1px solid #d9e1e8;border-radius:8px;overflow:hidden"><header style="background:#173b61;color:#fff;padding:24px 28px"><div style="font-size:12px;letter-spacing:2px;font-weight:bold">GOVINTEL · CIVIC SERVICE UPDATE</div><h1 style="font-size:23px;margin:12px 0 4px">'+heading+'</h1><div style="font-size:13px;color:#dce8f4">Complaint status notification</div></header><main style="padding:26px 28px;line-height:1.65"><p>Dear '+(role==="Admin"?"Administrator":"Resident")+',</p><p>Your complaint status has been updated to <b style="color:'+(rejected?"#9b2c2c":"#175a45")+'">'+(rejected?"REJECTED":resolved?"RESOLVED":submitted?"SUBMITTED":"IN PROGRESS")+'</b>.</p><table style="width:100%;border-collapse:collapse;font-size:14px">'+rows.map(x=>'<tr><td style="padding:9px;border-bottom:1px solid #e6ebf0;color:#5d6c7b;width:125px">'+esc(x[0])+'</td><td style="padding:9px;border-bottom:1px solid #e6ebf0;font-weight:600">'+esc(x[1])+'</td></tr>').join("")+'</table><h3 style="font-size:16px">'+(rejected?"Reason for rejection":"Staff update")+'</h3><p style="white-space:pre-wrap">'+esc(explanation||"No additional note was provided.")+'</p><p><a href="'+SITE+'/track.html" style="display:inline-block;background:#173b61;color:#fff;text-decoration:none;padding:12px 18px;border-radius:5px">View complaint status</a></p><p style="font-size:12px;color:#6e7d8c;border-top:1px solid #e6ebf0;padding-top:16px">This notification was sent by GOVINTEL and is not an official government communication.</p></main></div></div>';
+ const rejected=c.status==="rejected",resolved=c.status==="resolved",submitted=c.status==="submitted";
+ const heading=rejected?"Complaint not accepted":resolved?"Complaint resolved":submitted?"Your complaint was received":"Complaint is now in progress";
+ const explanation=c.staff_note||(submitted?"Your complaint has been received.":resolved?"The complaint has been marked resolved.":"The complaint has been accepted for review and is being processed by the GOVINTEL team.");
+ const status=rejected?"REJECTED":resolved?"RESOLVED":submitted?"SUBMITTED":"IN PROGRESS";
+ const color=rejected?"#faeaea":resolved?"#e8f2ed":submitted?"#eaf1f8":"#fff3df";
+ const textColor=rejected?"#922d2d":resolved?"#205b43":submitted?"#174a78":"#805314";
+ return renderEmail({
+  title:heading,
+  subtitle:"Complaint status notification",
+  intro:"Dear "+(role==="Admin"?"Administrator":"Resident")+", the status of this complaint has been updated.",
+  status:status,statusColor:color,statusTextColor:textColor,
+  details:[["Reference",c.reference_code],["Issue",c.title],["Category",c.category],["Location",c.location],["Updated on",new Date(c.updated_at).toLocaleString("en-IN")]],
+  noteTitle:rejected?"Reason for rejection":"Service update",
+  note:explanation,
+  ctaLabel:"View complaint status",
+  ctaUrl:SITE+"/track.html"
+ });
 }
 module.exports=async function(req,res){
  res.setHeader("Cache-Control","no-store");
