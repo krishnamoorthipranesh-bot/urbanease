@@ -146,8 +146,10 @@ function initVolunteer() {
     e.preventDefault();const msg=$("volunteerMessage");if(!requireDb(msg)||!form.reportValidity())return;
     const btn=form.querySelector('[type="submit"]');btn.disabled=true;const old=btn.innerHTML;btn.textContent="Registering…";
     try{
-      const {error}=await db.from("volunteers").insert({full_name:$("volName").value.trim(),email:$("volEmail").value.trim(),area:$("volArea").value.trim()||null,message:$("volMessage").value.trim()||null});
-      if(error)throw error;notice(msg,"Thank you. Your volunteer interest has been registered.","success");form.reset();if(counter)counter.textContent="0 / 1000";
+      const phone=$("volPhone").value.trim();
+      if(!/^[+0-9() .-]{7,20}$/.test(phone))throw new Error("Enter a valid contact number.");
+      const {error}=await db.from("volunteers").insert({full_name:$("volName").value.trim(),email:$("volEmail").value.trim().toLowerCase(),contact_phone:phone,area:$("volArea").value.trim()||null,message:$("volMessage").value.trim()||null});
+      if(error)throw error;notice(msg,"Thank you. Your volunteer interest has been registered.","success");form.reset();const count=$("volMessageCount");if(count)count.textContent="0 / 1000";
     }catch(err){notice(msg,err.message||"Registration failed. Please try again.","danger");}
     finally{btn.disabled=false;btn.innerHTML=old;}
   });
@@ -179,6 +181,7 @@ function initAdmin() {
         notice(msg,"Admin access verified. Reports are ready.","success");
         const invitePanel=$("adminInvitePanel"); if(invitePanel) invitePanel.hidden=false;
         await loadAdmin();
+        await loadVolunteers();
       }else{
         notice(msg,"Staff access verified. Welcome to your Staff Dashboard.","success");
         const loginCard=$("staffLoginCard"); if(loginCard) loginCard.hidden=true;
@@ -242,6 +245,19 @@ function initAdmin() {
     if(event==="SIGNED_IN"&&session)authorizeStaff(session);
     if(event==="SIGNED_OUT"){currentPortalRole=null;if($("adminRows"))$("adminRows").innerHTML="<tr><td colspan='5'>Sign in to load reports.</td></tr>";}
   });
+}
+async function loadVolunteers() {
+  const body=$("volunteerRows");
+  if(!body||!db||currentPortalRole!=="admin")return;
+  body.innerHTML='<tr><td colspan="6">Loading volunteer registrations…</td></tr>';
+  const {data,error}=await db.from("volunteers").select("id,full_name,email,contact_phone,area,message,created_at").order("created_at",{ascending:false}).limit(200);
+  if(error){body.innerHTML='<tr><td colspan="6">'+safe(error.message)+'</td></tr>';return;}
+  if(!data?.length){body.innerHTML='<tr><td colspan="6">No volunteer registrations yet.</td></tr>';return;}
+  body.innerHTML=data.map(v=>{
+    const phone=String(v.contact_phone||"").replace(/[^+0-9]/g,"");
+    const email=String(v.email||"");
+    return '<tr><td><strong>'+safe(v.full_name)+'</strong></td><td>'+safe(email)+'</td><td>'+ (phone?'<a class="btn btn-sm btn-outline-primary" href="tel:'+safe(phone)+'"><i class="fa-solid fa-phone me-1"></i>'+safe(v.contact_phone)+'</a>':'Not provided')+'</td><td>'+safe(v.area||"Not provided")+'</td><td>'+safe(v.message||"—")+'</td><td>'+safe(new Date(v.created_at).toLocaleString())+'</td></tr>';
+  }).join("");
 }
 async function loadAdmin() {
   const body=$("adminRows");if(!body||!db)return;
