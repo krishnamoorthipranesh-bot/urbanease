@@ -20,12 +20,12 @@ module.exports = async function handler(req, res) {
     const caller = await callerResponse.json();
 
     // Verify that the caller is already in staff_users using their own JWT and existing RLS rules.
-    const membershipResponse = await fetch(SUPABASE_URL + "/rest/v1/staff_users?select=user_id&user_id=eq." + encodeURIComponent(caller.id), {
+    const membershipResponse = await fetch(SUPABASE_URL + "/rest/v1/staff_users?select=role&user_id=eq." + encodeURIComponent(caller.id), {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token }
     });
     if (!membershipResponse.ok) return res.status(403).json({ error: "Could not verify Admin permission." });
     const memberships = await membershipResponse.json();
-    if (!Array.isArray(memberships) || memberships.length === 0) return res.status(403).json({ error: "Only an existing Admin can add another Admin." });
+    if (!Array.isArray(memberships) || !memberships.some(member => member.role === "admin")) return res.status(403).json({ error: "Only an existing Admin can add another Admin." });
 
     const email = String(req.body?.email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
