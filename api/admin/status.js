@@ -24,7 +24,14 @@ module.exports=async function(req,res){
   const membership=await fetch(U+"/rest/v1/staff_users?select=role&user_id=eq."+encodeURIComponent(caller.id),{headers}),members=await membership.json();
   if(!membership.ok||!members.some(m=>["admin","staff"].includes(m.role)))return res.status(403).json({error:"Authorised Officer access required."});
   const {complaintId,status,staffNote}=req.body||{};
-  if(!/^[0-9a-f-]{36}$/i.test(String(complaintId||""))||!["submitted","in_progress","rejected"].includes(status)||(staffNote!==null&&staffNote!==undefined&&typeof staffNote!=="string)||(typeof staffNote==="string"&&staffNote.trim().length>(status==="rejected"?1500:1000))||(status==="rejected"&&(typeof staffNote!=="string"||staffNote.trim().length<5)))return res.status(400).json({error:"A valid status and required rejection reason are needed."});
+  const validComplaintId = /^[0-9a-f-]{36}$/i.test(String(complaintId || ""));
+  const validStatus = ["submitted", "in_progress", "rejected"].includes(status);
+  const noteIsString = typeof staffNote === "string";
+  const noteTooLong = noteIsString && staffNote.trim().length > (status === "rejected" ? 1500 : 1000);
+  const rejectionReasonMissing = status === "rejected" && (!noteIsString || staffNote.trim().length < 5);
+  if (!validComplaintId || !validStatus || (staffNote != null && !noteIsString) || noteTooLong || rejectionReasonMissing) {
+    return res.status(400).json({ error: "A valid status and required rejection reason are needed." });
+  }
   const lookup=await fetch(U+"/rest/v1/complaints?select=id,reference_code,title,category,location,reporter_email,status&id=eq."+encodeURIComponent(complaintId),{headers}),found=await lookup.json();
   if(!lookup.ok||!found.length)return res.status(404).json({error:"Complaint not found."});
   const old=found[0];
