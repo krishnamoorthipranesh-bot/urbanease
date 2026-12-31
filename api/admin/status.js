@@ -1,7 +1,8 @@
 // Authenticated status updates and formal email notifications for GOVINTEL.
 const U=process.env.SUPABASE_URL||"https://xovjlxrlskxkvzvencwb.supabase.co";
 const A=process.env.SUPABASE_ANON_KEY||"sb_publishable_m8dh9Jh3K5FqDhMsJpEBew_ScOO7gI0";
-const K=process.env.SUPABASE_SERVICE_ROLE_KEY,R=process.env.RESEND_API_KEY,F=process.env.RESEND_FROM_EMAIL;\nconst FROM=F?(F.includes("<")?F.replace(/^[^<]*</,"GOVINTEL <"):"GOVINTEL <"+F+">"):F;
+const K=process.env.SUPABASE_SERVICE_ROLE_KEY,R=process.env.RESEND_API_KEY,F=process.env.RESEND_FROM_EMAIL;;
+const FROM=F?(F.includes("<")?F.replace(/^[^<]*</,"GOVINTEL <"):"GOVINTEL <"+F+">"):F;
 const SITE="https://urbanease-krishnamoorthipranesh-2865.vercel.app";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function mail(to,subject,html){const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+R,"Content-Type":"application/json"},body:JSON.stringify({from:FROM,to:[to],subject,html})});if(!r.ok)throw new Error("Email provider returned "+r.status);}
