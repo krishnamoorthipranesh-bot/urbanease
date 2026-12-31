@@ -373,3 +373,16 @@ body.home-page .home-section{
       url("https://images.pexels.com/photos/39038091/pexels-photo-39038091/free-photo-of-community-volunteers-cleaning-park-area.jpeg?auto=compress&dpr=1&h=1600&w=2400") center center/cover no-repeat;
   }
 }
+
+/* Admin dashboard section slider */
+.admin-section-slider{padding:8px;border:1px solid #e1e8f2;border-radius:18px;background:rgba(255,255,255,.96);box-shadow:0 10px 28px rgba(24,42,75,.07)}
+.admin-section-track{display:flex;gap:9px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;padding:2px}
+.admin-section-tab{display:flex;flex:1 0 145px;min-height:60px;align-items:center;justify-content:center;gap:10px;padding:12px 16px;border:1px solid transparent;border-radius:13px;background:#f3f6fb;color:#53627a;font-weight:800;white-space:nowrap;scroll-snap-align:start;transition:background .18s ease,color .18s ease}
+.admin-section-tab i{font-size:1.05rem;color:#3157d5}
+.admin-section-tab:hover{background:#eaf0ff;color:#203b83}
+.admin-section-tab.active{background:linear-gradient(120deg,#203b83,#3157d5);color:#fff;box-shadow:0 7px 17px rgba(49,87,213,.2)}
+.admin-section-tab.active i{color:#a8f2ed}
+.admin-signout{border-radius:999px;padding:7px 13px;font-weight:700;background:#fff}
+#adminWorkspace[hidden],#adminTopbar[hidden],#staffLoginCard[hidden]{display:none!important}
+@media(min-width:992px){.admin-section-tab{flex:1 0 0}}
+@media(max-width:767.98px){.admin-section-tab{flex:0 0 145px;min-height:58px}.admin-section-track{padding-bottom:5px}.admin-section-slider{margin-left:-3px;margin-right:-3px}}
