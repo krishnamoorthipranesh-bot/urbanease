@@ -103,9 +103,10 @@ function initReport() {
       const referenceCode="UE-"+Array.from(randomBytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
       const payload={reference_code:referenceCode,category,priority,title,description,location,reporter_email:reporterEmail,ward:$("ward").value.trim()||null,landmark:$("landmark").value.trim()||null,contact_phone:$("phone").value.trim()||null,image_urls:uploaded};
       // Avoid SELECT/RETURNING: public complaint rows are intentionally not readable through table SELECT RLS.
-      const {error}=await db.from("complaints").insert(payload);
-      if(error)throw error;
-      notice(msg,`Report submitted successfully. Reference number: ${referenceCode}. Save it to track your report.`,"success");form.reset();
+      const response=await fetch("/api/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||"Could not submit the report.");
+      notice(msg,result.warning?`Report saved (${referenceCode}), but Admin email delivery needs attention: ${result.warning}`:`Report submitted successfully. Admin email notification sent. Reference number: ${referenceCode}. Save it to track your report.`,result.warning?"warning":"success");form.reset();
     }catch(err){
       if(uploaded.length) await db.storage.from("complaint-images").remove(uploaded).catch(()=>{});
       notice(msg,err.message||"Could not submit the report. Please try again.","danger");
