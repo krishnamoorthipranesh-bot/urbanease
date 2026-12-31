@@ -141,17 +141,48 @@ function initTrack() {
   });
 }
 function initVolunteer() {
-  const form=$("volunteerForm");if(!form)return;
+  const form=$("volunteerForm");
+  if(!form)return;
+  const counter=$("volMessageCount");
+  const interest=$("volMessage");
+  const updateCounter=()=>{
+    if(counter)counter.textContent=(interest?.value?.length||0)+" / 1000";
+  };
+  interest?.addEventListener("input",updateCounter);
+  updateCounter();
   form.addEventListener("submit",async e=>{
-    e.preventDefault();const msg=$("volunteerMessage");if(!requireDb(msg)||!form.reportValidity())return;
-    const btn=form.querySelector('[type="submit"]');btn.disabled=true;const old=btn.innerHTML;btn.textContent="Registering…";
+    e.preventDefault();
+    const msg=$("volunteerMessage");
+    if(!requireDb(msg)||!form.reportValidity())return;
+    const fullName=$("volName")?.value.trim()||"";
+    const email=$("volEmail")?.value.trim().toLowerCase()||"";
+    const phone=$("volPhone")?.value.trim()||"";
+    const area=$("volArea")?.value.trim()||"";
+    const message=interest?.value.trim()||"";
+    if(fullName.length<2||fullName.length>120){notice(msg,"Enter a name between 2 and 120 characters.","warning");return;}
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254){notice(msg,"Enter a valid email address.","warning");return;}
+    if(!/^[+0-9() .-]{7,20}$/.test(phone)){notice(msg,"Enter a valid contact number.","warning");return;}
+    if(area.length>160||message.length>1000){notice(msg,"Please check the area and interest details.","warning");return;}
+    const btn=form.querySelector('[type="submit"]');
+    if(!btn){notice(msg,"Registration button is unavailable. Refresh the page and try again.","danger");return;}
+    btn.disabled=true;
+    const old=btn.innerHTML;
+    btn.innerHTML='<i class="fa-solid fa-spinner fa-spin me-2"></i>Registering…';
     try{
-      const phone=$("volPhone").value.trim();
-      if(!/^[+0-9() .-]{7,20}$/.test(phone))throw new Error("Enter a valid contact number.");
-      const {error}=await db.from("volunteers").insert({full_name:$("volName").value.trim(),email:$("volEmail").value.trim().toLowerCase(),contact_phone:phone,area:$("volArea").value.trim()||null,message:$("volMessage").value.trim()||null});
-      if(error)throw error;notice(msg,"Thank you. Your volunteer interest has been registered.","success");form.reset();const count=$("volMessageCount");if(count)count.textContent="0 / 1000";
-    }catch(err){notice(msg,err.message||"Registration failed. Please try again.","danger");}
-    finally{btn.disabled=false;btn.innerHTML=old;}
+      const {error}=await db.from("volunteers").insert({
+        full_name:fullName,email,contact_phone:phone,area:area||null,message:message||null
+      });
+      if(error)throw error;
+      notice(msg,"Thank you. Your volunteer interest has been registered.","success");
+      form.reset();
+      updateCounter();
+    }catch(err){
+      console.error("Volunteer registration failed:",err);
+      notice(msg,err.message||"Registration failed. Please try again.","danger");
+    }finally{
+      btn.disabled=false;
+      btn.innerHTML=old;
+    }
   });
 }
 function initAdmin() {
