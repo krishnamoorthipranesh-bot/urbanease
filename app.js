@@ -27,7 +27,7 @@ function setupShell() {
     <div class="collapse navbar-collapse" id="mainNav">
       <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
         <a class="nav-link" href="index.html">Home</a><a class="nav-link" href="dashboard.html">Dashboard</a><a class="nav-link" href="report.html">Report Issue</a>
-        <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="awareness.html">Awareness</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" href="admin.html">Staff</a>
+        <a class="nav-link" href="track.html">Track Complaint</a><a class="nav-link" href="volunteer.html">Volunteer</a><a class="nav-link" href="awareness.html">Awareness</a><a class="nav-link" href="feedback.html">Feedback</a><a class="nav-link" href="admin.html">Admin Login</a>
       </div>
     </div></div></nav>`;
   const foot = $("footer");
