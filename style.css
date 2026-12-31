@@ -439,3 +439,16 @@ body.admin-page:has(#staffLoginCard:not([hidden])) #staffAuthForm .form-control{
 body.admin-page:has(#staffLoginCard:not([hidden])) #staffLoginBtn{min-height:54px;margin-top:5px;border-radius:13px;letter-spacing:.01em;background:linear-gradient(110deg,#203b83,#3157d5 70%,#287f9c);border:0;box-shadow:0 10px 22px rgba(49,87,213,.2)}
 body.admin-page:has(#staffLoginCard:not([hidden])) #adminMessage{line-height:1.65}
 @media(max-width:575.98px){body.admin-page:has(#staffLoginCard:not([hidden])) main.page-wrap{min-height:calc(100svh - 110px)}body.admin-page:has(#staffLoginCard:not([hidden])) #staffLoginCard{border-radius:20px}}
+
+/* Dashboard recent complaints: show only issue and location with clear spacing */
+.recent-complaints-shell{padding:clamp(20px,3vw,30px)}
+.recent-complaints-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
+.recent-complaints-heading h2{color:#1b2b49;letter-spacing:-.025em}
+.recent-complaint-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.recent-complaint-item{min-width:0;padding:19px 20px;border:1px solid #e0e8f2;border-radius:15px;background:linear-gradient(145deg,#fff,#f8fbff);box-shadow:0 5px 16px rgba(25,48,82,.045);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.recent-complaint-item:hover{transform:translateY(-2px);border-color:#bfd1e7;box-shadow:0 10px 23px rgba(25,48,82,.08)}
+.recent-complaint-copy h3{margin:0 0 12px;color:#1c3151;font-size:1rem;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.recent-complaint-copy p{display:flex;align-items:flex-start;gap:9px;margin:0;color:#687991;font-size:.87rem;line-height:1.5;overflow-wrap:anywhere}
+.recent-complaint-copy p i{flex:0 0 auto;margin-top:3px;color:#258d91}
+.recent-complaint-empty{padding:25px 18px;text-align:center;color:#718096;border:1px dashed #cbd7e5;border-radius:14px;background:#f8fbff;line-height:1.6}
+@media(max-width:767.98px){.recent-complaints-heading{align-items:flex-start;flex-direction:column}.recent-complaint-list{grid-template-columns:1fr;gap:12px}.recent-complaint-item{padding:17px 16px}}
