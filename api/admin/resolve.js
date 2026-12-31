@@ -49,7 +49,7 @@ module.exports=async function(req,res){
   const updated=await update.json();
   if(!update.ok||!updated.length)return res.status(502).json({error:"Could not save the resolution."});
   const c=updated[0];
-  const adminRowsResponse=await fetch(SUPABASE_URL+"/rest/v1/staff_users?select=user_id",{headers});
+  const adminRowsResponse=await fetch(SUPABASE_URL+"/rest/v1/staff_users?select=user_id&role=eq.admin",{headers});
   const adminRows=adminRowsResponse.ok?await adminRowsResponse.json():[];
   const authUsersResponse=await fetch(SUPABASE_URL+"/auth/v1/admin/users?page=1&per_page=1000",{headers});
   const authPayload=authUsersResponse.ok?await authUsersResponse.json():{};
